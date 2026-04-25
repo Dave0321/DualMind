@@ -21,7 +21,7 @@ Step Functions state machine:
 
 Frontend hosting:
   CloudFront
-    -> S3 static site origin for Flagger
+    -> S3 static site origin for DualMind
     -> API Gateway origin for /api/* and /health
 ```
 
@@ -97,7 +97,7 @@ npm run verify:frontend
 
 Deployment notes:
 - Run CDK commands from the `backend/` directory.
-- The stack now deploys the backend API and the Flagger frontend together.
+- The stack now deploys the backend API and the DualMind frontend together.
 - CloudFront serves the frontend from S3 and proxies `/api/*` and `/health` to API Gateway.
 - If you see `SSM parameter /cdk-bootstrap/hnb659fds/version not found`, bootstrap that account and region first.
 
@@ -106,7 +106,7 @@ CDK outputs after deploy:
 - `BucketName` - S3 bucket for strategies and transactions
 - `StateMachineArn` - Step Functions state machine ARN
 - `TransactionGeneratorArn` - Lambda ARN for transaction generation
-- `FrontendBucketName` - S3 bucket for the Flagger static export
+- `FrontendBucketName` - S3 bucket for the DualMind static export
 - `FrontendDistributionId` - CloudFront distribution ID for the frontend
 - `FrontendUrl` - Public CloudFront URL for the frontend
 
@@ -126,13 +126,13 @@ Local development still requires valid AWS credentials and the backing S3 bucket
 
 ## Frontend
 
-The main frontend lives in `../Flagger`.
+The main frontend lives in `../DualMind`.
 
 Local split:
 - Backend API: `http://127.0.0.1:3000`
-- Flagger frontend: `http://127.0.0.1:3001`
+- DualMind frontend: `http://127.0.0.1:3001`
 
-`Flagger` builds as a static export and is deployed on AWS S3 + CloudFront by the same CDK stack. Production requests can use same-origin paths because CloudFront proxies `/api/*` and `/health` to API Gateway.
+`DualMind` builds as a static export and is deployed on AWS S3 + CloudFront by the same CDK stack. Production requests can use same-origin paths because CloudFront proxies `/api/*` and `/health` to API Gateway.
 
 ## API Reference
 

@@ -2,7 +2,7 @@
 const { spawnSync } = require("child_process");
 const path = require("path");
 
-const frontendDir = path.resolve(__dirname, "../../Flagger");
+const frontendDir = path.resolve(__dirname, "../../DualMind");
 
 function run(command, args, options = {}) {
   const useShell = process.platform === "win32" && command === "npm";
@@ -32,7 +32,7 @@ try {
     delete env.NEXT_PUBLIC_API_BASE_URL;
   }
 
-  console.log("[frontend:build] Building Flagger static export for AWS");
+  console.log("[frontend:build] Building DualMind static export for AWS");
   run("npm", ["run", "build"], { env });
   console.log(
     `[frontend:build] Static export ready at ${path.join(frontendDir, "out")}`

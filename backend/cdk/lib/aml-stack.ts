@@ -320,14 +320,14 @@ export class AmlRedTeamStack extends cdk.Stack {
     });
 
     // --- Frontend hosting (S3 + CloudFront) ---
-    const frontendBucket = new s3.Bucket(this, "FlaggerFrontendBucket", {
+    const frontendBucket = new s3.Bucket(this, "DualMindFrontendBucket", {
       encryption: s3.BucketEncryption.S3_MANAGED,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
-    const frontendOutDir = path.join(backendRoot, "../Flagger/out");
+    const frontendOutDir = path.join(backendRoot, "../DualMind/out");
     const apiOriginDomain = cdk.Fn.join("", [
       httpApi.apiId,
       ".execute-api.",
@@ -338,7 +338,7 @@ export class AmlRedTeamStack extends cdk.Stack {
 
     const spaRewriteFunction = new cloudfront.Function(
       this,
-      "FlaggerSpaRewriteFunction",
+      "DualMindSpaRewriteFunction",
       {
         code: cloudfront.FunctionCode.fromInline(`
 function handler(event) {
@@ -367,7 +367,7 @@ function handler(event) {
 
     const frontendDistribution = new cloudfront.Distribution(
       this,
-      "FlaggerFrontendDistribution",
+      "DualMindFrontendDistribution",
       {
         defaultRootObject: "index.html",
         defaultBehavior: {
@@ -425,7 +425,7 @@ function handler(event) {
       }
     );
 
-    new s3deploy.BucketDeployment(this, "FlaggerFrontendDeployment", {
+    new s3deploy.BucketDeployment(this, "DualMindFrontendDeployment", {
       sources: [s3deploy.Source.asset(frontendOutDir)],
       destinationBucket: frontendBucket,
       distribution: frontendDistribution,
@@ -481,17 +481,17 @@ function handler(event) {
 
     new cdk.CfnOutput(this, "FrontendBucketName", {
       value: frontendBucket.bucketName,
-      description: "S3 bucket for the Flagger frontend export",
+      description: "S3 bucket for the DualMind frontend export",
     });
 
     new cdk.CfnOutput(this, "FrontendDistributionId", {
       value: frontendDistribution.distributionId,
-      description: "CloudFront distribution ID for the Flagger frontend",
+      description: "CloudFront distribution ID for the DualMind frontend",
     });
 
     new cdk.CfnOutput(this, "FrontendUrl", {
       value: `https://${frontendDistribution.distributionDomainName}`,
-      description: "Public CloudFront URL for the Flagger frontend",
+      description: "Public CloudFront URL for the DualMind frontend",
     });
   }
 }

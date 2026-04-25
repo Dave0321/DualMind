@@ -1,6 +1,6 @@
-# Flagger Frontend
+# DualMind Frontend
 
-`Flagger` is the primary frontend for this project. It is a static Next.js export that calls the backend API in `../backend`.
+`DualMind` is the primary frontend for this project. It is a static Next.js export that calls the backend API in `../backend`.
 
 ## Local development
 
@@ -24,7 +24,7 @@ Set:
 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3000
 ```
 
-3. Start the frontend from `Flagger/`:
+3. Start the frontend from `DualMind/`:
 
 ```bash
 npm install
