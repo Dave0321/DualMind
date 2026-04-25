@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './History.module.css';
 import {
   FileText, Calendar, Search, ArrowRight, TrendingUp, TrendingDown,
-  BarChart2, Download, X, CheckCircle2, FileCheck, ArrowUpRight, ArrowDownRight, Clock, Undo2
+  BarChart2, Download, X, CheckCircle2, FileCheck, ArrowUpRight, ArrowDownRight, Clock, Undo2, ShieldCheck
 } from 'lucide-react';
 
 export default function History() {
@@ -237,78 +237,91 @@ export default function History() {
 
             <div className={styles.modalBody}>
               {/* Report Container to be exported to PDF */}
-              <div ref={reportRef} style={{ padding: '20px', background: 'white', color: '#0f172a' }}>
-                <div className={styles.reportHeader}>
-                  <h1>Policy Impact Report</h1>
-                  <p>Document ID: {activePolicy.id.toUpperCase()} - {new Date().toLocaleDateString()}</p>
+              <div ref={reportRef} className={styles.pdfReportContainer}>
+                
+                {/* Brand Header */}
+                <div className={styles.brandHeader}>
+                  <div className={styles.brandLogo}>
+                    <ShieldCheck size={32} />
+                    <span>AML Shield Analytics</span>
+                  </div>
+                  <div className={styles.brandMeta}>
+                    <div className={styles.brandMetaTitle}>Policy Impact Report</div>
+                    <div className={styles.brandMetaDate}>Generated: {new Date().toLocaleDateString()}</div>
+                  </div>
                 </div>
 
-                <div className={styles.reportSection}>
-                  <h3>Policy Overview</h3>
-                  <table className={styles.dataTable}>
-                    <tbody>
-                      <tr>
-                        <td width="30%"><strong>Policy Title</strong></td>
-                        <td>{activePolicy.title}</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Approval Date</strong></td>
-                        <td>{new Date(activePolicy.approvedAt).toLocaleString()}</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Projected ROI</strong></td>
-                        <td className={styles.diffPositive}>{activePolicy.roi}</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Risk Decrease</strong></td>
-                        <td className={styles.diffPositive}>{activePolicy.riskDecrease}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className={styles.reportContent}>
+                  <div className={styles.reportTitleBlock}>
+                    <h1>{activePolicy.title}</h1>
+                    <span className={styles.reportBadge}>ID: {activePolicy.id.toUpperCase()}</span>
+                    <span className={styles.reportBadge}>Risk Score: {activePolicy.riskScore}</span>
+                  </div>
+
+                  <div className={styles.reportSection}>
+                    <h3>Executive Summary</h3>
+                    <div className={styles.summaryBox}>
+                      <p>
+                        The implementation of the updated <strong>"{activePolicy.title}"</strong> policy provides substantial operational improvements.
+                        By shifting from the baseline logic to the optimized AI model, the system successfully reduces false positives while increasing the overall detection rate.
+                        This alignment not only fortifies security but directly reduces manual review overhead, justifying the <strong className={styles.textGreen}>{activePolicy.roi}</strong> return on investment over the analyzed period.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={styles.reportSection}>
+                    <h3>Policy Metrics Overview</h3>
+                    <div className={styles.metricsGrid}>
+                      <div className={styles.metricCard}>
+                        <span className={styles.metricLabel}>Approval Date</span>
+                        <span className={styles.metricVal}>{new Date(activePolicy.approvedAt).toLocaleDateString()}</span>
+                      </div>
+                      <div className={styles.metricCard}>
+                        <span className={styles.metricLabel}>Projected ROI</span>
+                        <span className={styles.metricValGreen}><TrendingUp size={16}/> {activePolicy.roi}</span>
+                      </div>
+                      <div className={styles.metricCard}>
+                        <span className={styles.metricLabel}>Risk Decrease</span>
+                        <span className={styles.metricValBlue}><TrendingDown size={16}/> {activePolicy.riskDecrease}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.reportSection}>
+                    <h3>Performance Comparison</h3>
+                    <table className={styles.dataTable}>
+                      <thead>
+                        <tr>
+                          <th>Metric</th>
+                          <th>Previous Version</th>
+                          <th>New Version</th>
+                          <th>Net Impact</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>False Positive Rate</strong></td>
+                          <td>{activePolicy.before.fpr}</td>
+                          <td><span className={styles.textGreen}>{activePolicy.after.fpr}</span></td>
+                          <td><span className={styles.badgeSuccess}><CheckCircle2 size={14}/> Improved</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Detection Rate</strong></td>
+                          <td>{activePolicy.before.det}</td>
+                          <td><span className={styles.textGreen}>{activePolicy.after.det}</span></td>
+                          <td><span className={styles.badgeSuccess}><CheckCircle2 size={14}/> Improved</span></td>
+                        </tr>
+                        <tr>
+                          <td><strong>Operational Cost</strong></td>
+                          <td>{activePolicy.before.cost}</td>
+                          <td><span className={styles.textBlue}>{activePolicy.after.cost}</span></td>
+                          <td><span className={styles.badgeInfo}><TrendingDown size={14}/> Reduced</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
-                <div className={styles.reportSection}>
-                  <h3>Performance Comparison</h3>
-                  <table className={styles.dataTable}>
-                    <thead>
-                      <tr>
-                        <th>Metric</th>
-                        <th>Previous Version</th>
-                        <th>New Version</th>
-                        <th>Net Impact</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td><strong>False Positive Rate</strong></td>
-                        <td>{activePolicy.before.fpr}</td>
-                        <td>{activePolicy.after.fpr}</td>
-                        <td className={styles.diffPositive}>Improved</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Detection Rate</strong></td>
-                        <td>{activePolicy.before.det}</td>
-                        <td>{activePolicy.after.det}</td>
-                        <td className={styles.diffPositive}>Improved</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Operational Cost</strong></td>
-                        <td>{activePolicy.before.cost}</td>
-                        <td>{activePolicy.after.cost}</td>
-                        <td className={styles.diffPositive}>Reduced</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className={styles.reportSection}>
-                  <h3>Executive Summary</h3>
-                  <p style={{ lineHeight: 1.6, fontSize: 14, color: '#334155' }}>
-                    The implementation of the updated <strong>"{activePolicy.title}"</strong> policy provides substantial operational improvements.
-                    By shifting from the baseline logic to the optimized AI model, the system successfully reduces false positives while increasing the overall detection rate.
-                    This alignment not only fortifies security but directly reduces manual review overhead, justifying the <strong>{activePolicy.roi}</strong> return on investment over the analyzed period.
-                  </p>
-                </div>
               </div>
             </div>
 

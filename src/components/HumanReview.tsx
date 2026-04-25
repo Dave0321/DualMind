@@ -14,7 +14,8 @@ import {
   ArrowDownRight,
   TrendingDown,
   TrendingUp,
-  Filter
+  CheckCircle2,
+  X
 } from 'lucide-react';
 
 const policies = [
@@ -91,11 +92,25 @@ const policies = [
 ];
 
 const HumanReview = () => {
-  const [selectedPolicyId, setSelectedPolicyId] = useState(policies[0].id);
+  const [approvedIds, setApprovedIds] = useState<string[]>([]);
+  const [selectedPolicyId, setSelectedPolicyId] = useState<string>('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showToast, setShowToast] = useState(false);
   const [hoverX, setHoverX] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'risk' | 'time'>('all');
 
-  const activePolicy = policies.find(p => p.id === selectedPolicyId) || policies[0];
+  useEffect(() => {
+    const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
+    const ids = existing.map((p: any) => p.id);
+    setApprovedIds(ids);
+    const pending = policies.filter(p => !ids.includes(p.id));
+    if (pending.length > 0) {
+      setSelectedPolicyId(pending[0].id);
+    }
+  }, []);
+
+  const pendingPolicies = policies.filter(p => !approvedIds.includes(p.id));
+  const activePolicy = pendingPolicies.find(p => p.id === selectedPolicyId) || null;
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const svg = e.currentTarget;
@@ -108,11 +123,37 @@ const HumanReview = () => {
     }
   };
 
-  const filteredPolicies = [...policies].sort((a, b) => {
+  const filteredPolicies = [...pendingPolicies].sort((a, b) => {
     if (filter === 'risk') return b.riskScore - a.riskScore;
     if (filter === 'time') return a.timestamp - b.timestamp;
     return 0;
   });
+
+  const handleApprove = () => {
+    if (typeof window !== 'undefined' && activePolicy) {
+      const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
+      const isAlreadyApproved = existing.some((p: any) => p.id === activePolicy.id);
+
+      if (!isAlreadyApproved) {
+        const updated = [...existing, { ...activePolicy, approvedAt: new Date().toISOString() }];
+        localStorage.setItem('approvedPolicies', JSON.stringify(updated));
+
+        const newApprovedIds = [...approvedIds, activePolicy.id];
+        setApprovedIds(newApprovedIds);
+
+        const remaining = policies.filter(p => !newApprovedIds.includes(p.id));
+        if (remaining.length > 0) {
+          setSelectedPolicyId(remaining[0].id);
+        } else {
+          setSelectedPolicyId('');
+        }
+      }
+
+      setShowToast(true);
+      setIsModalOpen(false);
+      setTimeout(() => setShowToast(false), 3000);
+    }
+  };
 
   return (
     <div className={styles.container}>
@@ -195,7 +236,7 @@ const HumanReview = () => {
       </div>
 
       {/* Middle Grid */}
-      <div className={activePolicy ? styles.middleGrid : styles.middleGridFull}>
+      <div className={styles.middleGridFull}>
         {/* Left Column: Review Queue + Agreement */}
         <div className={styles.leftColumn}>
           <div className={styles.card}>
@@ -230,26 +271,45 @@ const HumanReview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPolicies.map(policy => (
-                    <tr
-                      key={policy.id}
-                      className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
-                      onClick={() => setSelectedPolicyId(policy.id)}
-                    >
-                      <td className={styles.policyTitleCell}>{policy.title}</td>
-                      <td>
-                        <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
-                          {policy.decision}
-                        </span>
+                  {filteredPolicies.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                        No pending policies to review.
                       </td>
-                      <td>
-                        <span className={policy.riskScore >= 70 ? styles.scoreHigh : policy.riskScore >= 40 ? styles.scoreMed : styles.scoreLow}>
-                          {policy.riskScore}
-                        </span>
-                      </td>
-                      <td className={styles.timeText}>{policy.time}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredPolicies.map((policy) => (
+                      <tr
+                        key={policy.id}
+                        className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
+                        onClick={() => {
+                          setSelectedPolicyId(policy.id);
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        <td className={styles.policyTitleCell}>{policy.title}</td>
+                        <td>
+                          <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
+                            {policy.decision}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={
+                              policy.riskScore >= 70
+                                ? styles.scoreHigh
+                                : policy.riskScore >= 40
+                                  ? styles.scoreMed
+                                  : styles.scoreLow
+                            }
+                          >
+                            {policy.riskScore}
+                          </span>
+                        </td>
+                        <td className={styles.timeText}>{policy.time}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -295,12 +355,17 @@ const HumanReview = () => {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Right: Detailed Impact Analysis */}
-        {activePolicy && (
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <div className={styles.cardHeaderTitle}>Business Impact Analysis</div>
+      {/* Modal Overlay for Impact Analysis */}
+      {isModalOpen && activePolicy && (
+        <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>
+          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div className={styles.modalTitle}>Business Impact Analysis</div>
+              <button className={styles.closeBtn} onClick={() => setIsModalOpen(false)}>
+                <X size={20} />
+              </button>
             </div>
             <div className={styles.impactContent}>
 
@@ -421,8 +486,8 @@ const HumanReview = () => {
 
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {showToast && (
         <div className={styles.toast}>
