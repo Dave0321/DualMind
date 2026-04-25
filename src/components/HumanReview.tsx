@@ -30,7 +30,7 @@ const policies = [
     riskDecrease: '-28%',
     before: { fpr: '4.2%', cost: '$165,000', det: '89.1%' },
     after: { fpr: '2.4%', cost: '$142,500', det: '94.7%' },
-    graphData: 'M0,80 Q30,75 50,60 T100,50 T150,30 T200,40 T250,20 T300,10',
+    graphData: 'M0,80 C 50,85 100,75 150,40 S 250,20 300,10',
     color: '#22c55e'
   },
   {
@@ -44,7 +44,7 @@ const policies = [
     riskDecrease: '-15%',
     before: { fpr: '3.1%', cost: '$120,000', det: '91.0%' },
     after: { fpr: '2.8%', cost: '$110,000', det: '92.5%' },
-    graphData: 'M0,60 Q30,65 50,55 T100,45 T150,50 T200,35 T250,40 T300,25',
+    graphData: 'M0,60 C 50,65 100,60 150,45 S 250,35 300,25',
     color: '#3b82f6'
   },
   {
@@ -58,7 +58,7 @@ const policies = [
     riskDecrease: '-22%',
     before: { fpr: '5.5%', cost: '$190,000', det: '85.4%' },
     after: { fpr: '3.2%', cost: '$150,000', det: '91.2%' },
-    graphData: 'M0,90 Q30,85 50,70 T100,55 T150,60 T200,40 T250,30 T300,15',
+    graphData: 'M0,90 C 50,90 100,80 150,55 S 250,30 300,15',
     color: '#22c55e'
   },
   {
@@ -72,7 +72,7 @@ const policies = [
     riskDecrease: '-35%',
     before: { fpr: '6.0%', cost: '$210,000', det: '82.0%' },
     after: { fpr: '2.1%', cost: '$135,000', det: '95.5%' },
-    graphData: 'M0,100 Q30,90 50,70 T100,60 T150,40 T200,20 T250,15 T300,5',
+    graphData: 'M0,100 C 50,95 100,80 150,40 S 250,15 300,5',
     color: '#22c55e'
   },
   {
@@ -86,7 +86,7 @@ const policies = [
     riskDecrease: '-10%',
     before: { fpr: '2.5%', cost: '$95,000', det: '93.0%' },
     after: { fpr: '2.2%', cost: '$90,000', det: '94.1%' },
-    graphData: 'M0,40 Q30,45 50,35 T100,30 T150,25 T200,30 T250,20 T300,15',
+    graphData: 'M0,40 C 50,45 100,40 150,25 S 250,20 300,15',
     color: '#3b82f6'
   }
 ];
@@ -437,12 +437,12 @@ const HumanReview = () => {
                   {/* Graph Data - Transformed to fit axes (shifted x+30, scaled) */}
                   <g transform="translate(30, 10) scale(1, 0.9)">
                     {/* Before (baseline) - red area */}
-                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
-                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
+                    <path d="M0,40 C 50,50 100,35 150,55 S 250,35 300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
+                    <path d="M0,40 C 50,50 100,35 150,55 S 250,35 300,42" fill="none" stroke="#ef4444" strokeWidth="1.8" strokeDasharray="6 4" />
 
                     {/* After (improved) - green area */}
                     <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
-                    <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
+                    <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="1.8" />
                   </g>
 
                   {/* Hover Tooltip */}

@@ -180,7 +180,7 @@ export default function History() {
                   </div>
                 </div>
                 <div className={styles.chartContainer}>
-                  <svg width="100%" height="100%" viewBox="0 0 300 120" preserveAspectRatio="none">
+                  <svg width="100%" height="100%" viewBox="-5 -5 310 130" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
                     <defs>
                       <linearGradient id={`grad-history`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={version === 'after' ? '#22c55e' : '#ef4444'} stopOpacity="0.2" />
@@ -190,12 +190,12 @@ export default function History() {
                     {version === 'before' ? (
                       <>
                         <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill="url(#grad-history)" />
-                        <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="3" />
+                        <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="3" vectorEffect="non-scaling-stroke" />
                       </>
                     ) : (
                       <>
                         <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill="url(#grad-history)" />
-                        <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="3" />
+                        <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="3" vectorEffect="non-scaling-stroke" />
                       </>
                     )}
                   </svg>
@@ -243,7 +243,7 @@ export default function History() {
                 <div className={styles.brandHeader}>
                   <div className={styles.brandLogo}>
                     <ShieldCheck size={32} />
-                    <span>AML Shield Analytics</span>
+                    <span>DualMind Analytics</span>
                   </div>
                   <div className={styles.brandMeta}>
                     <div className={styles.brandMetaTitle}>Policy Impact Report</div>

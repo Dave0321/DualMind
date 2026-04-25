@@ -13,6 +13,8 @@ import {
   Zap,
   ShieldCheck,
   RotateCcw,
+  Target,
+  FileText
 } from 'lucide-react';
 
 /* ─── data ─── */
@@ -37,32 +39,155 @@ const transactionLog = [
 interface BattleTx {
   id: string;
   risk: 'low' | 'medium' | 'high';
-  y: number;           // vertical lane (0-4)
-  delay: number;       // animation delay in seconds
-  detected: boolean;   // will the defender catch it?
+  score: number;
+  delay: number;
+  detected: boolean;
 }
 
 const round1Txs: BattleTx[] = [
-  { id: 'TX-A1', risk: 'high',   y: 0, delay: 0,   detected: false },
-  { id: 'TX-A2', risk: 'medium', y: 1, delay: 0.4, detected: true },
-  { id: 'TX-A3', risk: 'low',    y: 2, delay: 0.9, detected: true },
-  { id: 'TX-A4', risk: 'high',   y: 3, delay: 1.3, detected: false },
-  { id: 'TX-A5', risk: 'medium', y: 4, delay: 1.7, detected: true },
-  { id: 'TX-A6', risk: 'high',   y: 1, delay: 2.2, detected: false },
-  { id: 'TX-A7', risk: 'low',    y: 3, delay: 2.6, detected: true },
-  { id: 'TX-A8', risk: 'high',   y: 0, delay: 3.0, detected: true },
+  { id: 'TX-A1', risk: 'high',   score: 82, delay: 0.5, detected: true },
+  { id: 'TX-A2', risk: 'medium', score: 46, delay: 1.5, detected: true },
+  { id: 'TX-A3', risk: 'low',    score: 18, delay: 3.0, detected: true },
+  { id: 'TX-A4', risk: 'high',   score: 79, delay: 4.5, detected: false },
+  { id: 'TX-A5', risk: 'medium', score: 43, delay: 6.0, detected: true },
 ];
 
 const round2Txs: BattleTx[] = [
-  { id: 'TX-B1', risk: 'high',   y: 0, delay: 0,   detected: true },
-  { id: 'TX-B2', risk: 'high',   y: 1, delay: 0.4, detected: true },
-  { id: 'TX-B3', risk: 'medium', y: 2, delay: 0.8, detected: true },
-  { id: 'TX-B4', risk: 'high',   y: 3, delay: 1.2, detected: true },
-  { id: 'TX-B5', risk: 'low',    y: 4, delay: 1.6, detected: true },
-  { id: 'TX-B6', risk: 'high',   y: 1, delay: 2.0, detected: true },
-  { id: 'TX-B7', risk: 'medium', y: 3, delay: 2.4, detected: true },
-  { id: 'TX-B8', risk: 'high',   y: 0, delay: 2.8, detected: true },
+  { id: 'TX-B1', risk: 'high',   score: 85, delay: 0.5, detected: true },
+  { id: 'TX-B2', risk: 'high',   score: 77, delay: 1.5, detected: true },
+  { id: 'TX-B3', risk: 'medium', score: 62, delay: 3.0, detected: true },
+  { id: 'TX-B4', risk: 'high',   score: 88, delay: 4.5, detected: true },
+  { id: 'TX-B5', risk: 'medium', score: 55, delay: 6.0, detected: true },
 ];
+
+const BattleArenaUI = ({ txs, progress, isRound2 }: { txs: BattleTx[], progress: number, isRound2: boolean }) => {
+  const logs: any[] = [];
+  txs.forEach(tx => {
+    if (progress >= tx.delay + 0.5) {
+      logs.unshift({ time: `00:1${Math.floor(tx.delay + 0.5)}`, id: tx.id, text: `${tx.id} risk score ${tx.score}`, desc: tx.risk === 'high' ? 'High risk transaction detected' : (tx.risk === 'medium' ? 'Pattern match: structuring' : 'Low risk - continuing'), risk: tx.risk });
+    }
+    if (progress >= tx.delay + 1.5) {
+       const isMissed = tx.risk === 'high' && !tx.detected;
+       const res = isMissed ? 'Passed' : (tx.risk === 'high' ? 'Flagged' : (tx.risk === 'medium' ? 'Under Review' : 'Passed'));
+       logs.unshift({ time: `00:1${Math.floor(tx.delay + 1.5)}`, id: tx.id, text: `${tx.id} ${res.toLowerCase()}`, desc: res === 'Flagged' ? 'Blocking by Defender AI' : (res === 'Under Review' ? 'Additional analysis running' : 'Monitoring in progress'), risk: isMissed ? 'high' : (res === 'Passed' ? 'low' : (res === 'Under Review' ? 'medium' : 'high')) });
+    }
+  });
+  
+  const sortedLogs = logs.sort((a,b) => b.time.localeCompare(a.time));
+
+  return (
+    <div className={styles.battleLayout}>
+      <div className={styles.battleMain}>
+        <div className={styles.battleColumns}>
+          <div className={`${styles.colBg} ${styles.colAttacker}`}></div>
+          <div className={`${styles.colBg} ${styles.colScoring}`}></div>
+          <div className={`${styles.colBg} ${styles.colDefender}`}></div>
+        </div>
+
+        <div className={`${styles.largeShield} ${isRound2 ? styles.largeShieldSuccess : ''}`}>
+           <div className={styles.shieldIconWrap}>
+             <Shield size={32} />
+           </div>
+        </div>
+
+        <div className={styles.bScanner}>
+           <div className={styles.bScannerDot}></div>
+        </div>
+        <div className={styles.bScannerText}>System scanning...</div>
+
+        <div className={styles.battleHeaders}>
+          <div className={styles.bHeader}><Zap size={16} color="#ef4444" /> Attacker AI</div>
+          <div className={styles.bHeader}><Activity size={16} color="#f59e0b" /> Risk Scoring</div>
+          <div className={styles.bHeader}><Shield size={16} color="#2563eb" /> Defender AI</div>
+        </div>
+
+        <div className={styles.bLanes}>
+          {txs.map(tx => {
+            const state = progress < tx.delay ? 'waiting' : (progress < tx.delay + 1.5 ? 'scoring' : 'resolved');
+            const isMissed = tx.risk === 'high' && !tx.detected;
+            const resType = isMissed ? 'Passed' : (tx.risk === 'high' ? 'Flagged' : (tx.risk === 'medium' ? 'Under Review' : 'Passed'));
+            const resSub = resType === 'Flagged' ? 'Blocking...' : (resType === 'Under Review' ? 'Evaluating...' : 'Monitoring');
+            
+            const riskColor = tx.risk === 'high' ? '#ef4444' : (tx.risk === 'medium' ? '#f59e0b' : '#22c55e');
+
+            return (
+              <div className={styles.bLane} key={tx.id}>
+                <svg className={styles.bLaneSvg} preserveAspectRatio="none">
+                   <line x1="0" y1="1" x2="50%" y2="1" stroke={riskColor} className={styles.bLanePath} />
+                   <line x1="50%" y1="1" x2="100%" y2="1" stroke={resType === 'Flagged' ? '#ef4444' : (resType === 'Passed' ? '#22c55e' : '#f59e0b')} className={styles.bLanePath} style={{ opacity: state === 'resolved' ? 1 : 0.2 }} />
+                </svg>
+
+                {state === 'scoring' && <div className={`${styles.bDataPacket} ${styles.packet1}`} style={{ color: riskColor }}></div>}
+                {state === 'resolved' && progress < tx.delay + 3.0 && <div className={`${styles.bDataPacket} ${styles.packet2}`} style={{ color: resType === 'Flagged' ? '#ef4444' : (resType === 'Passed' ? '#22c55e' : '#f59e0b') }}></div>}
+
+                <div className={styles.bLeft}>
+                   <div className={styles.bTxWrap}>
+                     <div className={styles.bTxLabel}>{tx.id} <span className={styles.riskDot} style={{ background: riskColor }}></span></div>
+                     <div className={`${styles.bRiskText} ${tx.risk === 'high' ? styles.textHigh : (tx.risk === 'medium' ? styles.textMedium : styles.textLow)}`}>{tx.risk} Risk</div>
+                   </div>
+                </div>
+
+                <div className={styles.bMiddle}>
+                   {state !== 'waiting' && (
+                     <div className={styles.bScoreNode}>
+                        <div className={`${styles.bScoreIcon} ${tx.risk === 'high' ? styles.bScoreHigh : (tx.risk === 'medium' ? styles.bScoreMedium : styles.bScoreLow)}`}>
+                           {tx.risk === 'high' ? <Target size={18}/> : <Activity size={18}/>}
+                        </div>
+                        <div className={styles.bScoreText}>
+                           <div className={styles.bScoreTitle}>{state === 'scoring' ? 'Scoring...' : 'Risk Score'}</div>
+                           <div className={styles.bScoreVal} style={{ color: riskColor }}>{tx.score} <span>{tx.risk}</span></div>
+                        </div>
+                     </div>
+                   )}
+                </div>
+
+                <div className={styles.bRight}>
+                   {state === 'resolved' && (
+                     <div className={styles.bResultNode}>
+                        <div className={`${styles.bResIcon} ${resType === 'Flagged' ? styles.bResFlagged : (resType === 'Passed' ? styles.bResPassed : styles.bResReview)}`}>
+                           {resType === 'Flagged' ? <Shield size={16}/> : (resType === 'Passed' ? <CheckCircle2 size={16}/> : <RotateCcw size={16}/>)}
+                        </div>
+                        <div className={styles.bResText}>
+                           <div className={styles.bResTitle}>{resType}</div>
+                           <div className={styles.bResSub} style={{ color: resType === 'Flagged' ? '#ef4444' : (resType === 'Passed' ? '#22c55e' : '#f59e0b') }}>{resSub}</div>
+                        </div>
+                     </div>
+                   )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={styles.battleSidebar}>
+         <div className={styles.logHeader}>
+           <span>Live Activity</span>
+           <div className={styles.liveIndicator}>Live</div>
+         </div>
+         <div className={styles.logContent}>
+            {sortedLogs.map((log, idx) => (
+              <div className={styles.logItem} key={idx}>
+                <div className={styles.logTime}>{log.time}</div>
+                <div className={styles.logIcon}>
+                  {log.risk === 'high' ? <Target size={14} color="#ef4444"/> : (log.risk === 'medium' ? <Activity size={14} color="#f59e0b"/> : <CheckCircle2 size={14} color="#22c55e"/>)}
+                </div>
+                <div className={styles.logText}>
+                   <div className={styles.logTitle}>{log.text}</div>
+                   <div className={styles.logDesc}>{log.desc}</div>
+                </div>
+              </div>
+            ))}
+         </div>
+         <div className={styles.logFooter}>
+           <button className={styles.viewLogBtn}>
+              <FileText size={14}/> View Full Log
+           </button>
+         </div>
+      </div>
+    </div>
+  );
+};
 
 /* ─── Typewriter Component ─── */
 const Typewriter = ({ text, speed = 30, onComplete }: { text: string, speed?: number, onComplete?: () => void }) => {
@@ -100,8 +225,8 @@ export default function ScenarioLab() {
   const [globeReady, setGlobeReady] = useState(false);
   const [tableVisible, setTableVisible] = useState(false);
   const [battlePhase, setBattlePhase] = useState<'idle' | 'running' | 'done'>('idle');
-  const [round1Results, setRound1Results] = useState<('pending' | 'detected' | 'missed')[]>(Array(round1Txs.length).fill('pending'));
-  const [round2Results, setRound2Results] = useState<('pending' | 'detected' | 'missed')[]>(Array(round2Txs.length).fill('pending'));
+  const [battle1Progress, setBattle1Progress] = useState(0);
+  const [battle2Progress, setBattle2Progress] = useState(0);
   
   const containerRef = useRef<HTMLDivElement>(null);
   
@@ -132,48 +257,32 @@ export default function ScenarioLab() {
   };
 
   /* Auto-advance from chat → globe */
-  useEffect(() => {
-    if (!scenarioLocked) return;
-    const timer = setTimeout(() => setPhase('globe'), 1500);
-    return () => clearTimeout(timer);
-  }, [scenarioLocked]);
+  // Automatic transition removed to allow for Next button control.
 
   /* Globe → table */
   useEffect(() => {
     if (phase !== 'globe') return;
     const t1 = setTimeout(() => setGlobeReady(true), 500);
     const t2 = setTimeout(() => setTableVisible(true), 3500);
-    const t3 = setTimeout(() => setPhase('table'), 4000);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [phase]);
 
   /* table → battle1 */
-  useEffect(() => {
-    if (phase !== 'table') return;
-    const t = setTimeout(() => {
-      setPhase('battle1');
-      setBattlePhase('running');
-    }, 3000);
-    return () => clearTimeout(t);
-  }, [phase]);
+  // Automatic transition removed to allow for Next button control.
 
   /* battle1 results */
   useEffect(() => {
     if (phase !== 'battle1' || battlePhase !== 'running') return;
-    round1Txs.forEach((tx, i) => {
-      setTimeout(() => {
-        setRound1Results(prev => {
-          const next = [...prev];
-          next[i] = tx.detected ? 'detected' : 'missed';
-          return next;
-        });
-      }, (tx.delay + 4) * 1000);
-    });
-    const t = setTimeout(() => {
-      setBattlePhase('done');
-      setTimeout(() => setPhase('policy'), 1500);
-    }, 8000);
-    return () => clearTimeout(t);
+    const startTime = Date.now();
+    const interval = setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      setBattle1Progress(elapsed);
+      if (elapsed > 9) {
+        clearInterval(interval);
+        setBattlePhase('done');
+      }
+    }, 100);
+    return () => clearInterval(interval);
   }, [phase, battlePhase]);
 
   /* policy → battle2 auto-start handled by button */
@@ -181,20 +290,16 @@ export default function ScenarioLab() {
   /* battle2 results */
   useEffect(() => {
     if (phase !== 'battle2' || battlePhase !== 'running') return;
-    round2Txs.forEach((tx, i) => {
-      setTimeout(() => {
-        setRound2Results(prev => {
-          const next = [...prev];
-          next[i] = tx.detected ? 'detected' : 'missed';
-          return next;
-        });
-      }, (tx.delay + 4) * 1000);
-    });
-    const t = setTimeout(() => {
-      setBattlePhase('done');
-      setTimeout(() => setPhase('success'), 1500);
-    }, 8000);
-    return () => clearTimeout(t);
+    const startTime = Date.now();
+    const interval = setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      setBattle2Progress(elapsed);
+      if (elapsed > 9) {
+        clearInterval(interval);
+        setBattlePhase('done');
+      }
+    }, 100);
+    return () => clearInterval(interval);
   }, [phase, battlePhase]);
 
   const startRetest = () => {
@@ -266,6 +371,14 @@ export default function ScenarioLab() {
             <span>Scenario Confirmed — Cross-Region Micro-Layering with Crypto Conversion</span>
           </div>
         )}
+
+        {scenarioLocked && !isPhaseActive('globe') && (
+          <div style={{ marginTop: '16px' }}>
+            <button className={styles.primaryBtn} onClick={() => setPhase('globe')}>
+              Next: Attack Simulation <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ────────────── STEP 2: GLOBE ────────────── */}
@@ -319,16 +432,16 @@ export default function ScenarioLab() {
                 {globeReady && (
                   <g filter="url(#arcGlow)">
                     {/* Arc 1: MY → DE */}
-                    <path d="M200,220 Q260,100 310,155" fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="250" opacity="0.9">
-                      <animate attributeName="stroke-dashoffset" from="250" to="0" dur="1.2s" fill="freeze" />
+                    <path d="M200,220 Q260,100 310,155" fill="none" stroke="#fbbf24" strokeWidth="2" opacity="0">
+                      <animate attributeName="opacity" from="0" to="0.9" begin="1.2s" dur="0.2s" fill="freeze" />
                     </path>
                     <circle r="4" fill="#fde68a">
                       <animateMotion dur="1.2s" fill="freeze" path="M200,220 Q260,100 310,155" />
                     </circle>
 
                     {/* Arc 2: MY → SG */}
-                    <path d="M200,220 Q170,240 175,260" fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="250" opacity="0.8">
-                      <animate attributeName="stroke-dashoffset" from="250" to="0" dur="1s" begin="1.4s" fill="freeze" />
+                    <path d="M200,220 Q170,240 175,260" fill="none" stroke="#fbbf24" strokeWidth="2" opacity="0">
+                      <animate attributeName="opacity" from="0" to="0.8" begin="2.4s" dur="0.2s" fill="freeze" />
                     </path>
                     <circle r="3" fill="#fde68a" opacity="0">
                       <animate attributeName="opacity" from="0" to="1" begin="1.4s" dur="0.01s" fill="freeze" />
@@ -336,8 +449,8 @@ export default function ScenarioLab() {
                     </circle>
 
                     {/* Arc 3: MY → GB */}
-                    <path d="M200,220 Q300,170 340,230" fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="300" opacity="0.85">
-                      <animate attributeName="stroke-dashoffset" from="300" to="0" dur="1.3s" begin="2.6s" fill="freeze" />
+                    <path d="M200,220 Q300,170 340,230" fill="none" stroke="#fbbf24" strokeWidth="2" opacity="0">
+                      <animate attributeName="opacity" from="0" to="0.85" begin="3.9s" dur="0.2s" fill="freeze" />
                     </path>
                     <circle r="3.5" fill="#fde68a" opacity="0">
                       <animate attributeName="opacity" from="0" to="1" begin="2.6s" dur="0.01s" fill="freeze" />
@@ -345,8 +458,8 @@ export default function ScenarioLab() {
                     </circle>
 
                     {/* Arc 4: MY → JP */}
-                    <path d="M200,220 Q210,270 250,310" fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="250" opacity="0.8">
-                      <animate attributeName="stroke-dashoffset" from="250" to="0" dur="1.1s" begin="4.1s" fill="freeze" />
+                    <path d="M200,220 Q210,270 250,310" fill="none" stroke="#fbbf24" strokeWidth="2" opacity="0">
+                      <animate attributeName="opacity" from="0" to="0.8" begin="5.2s" dur="0.2s" fill="freeze" />
                     </path>
                     <circle r="3" fill="#fde68a" opacity="0">
                       <animate attributeName="opacity" from="0" to="1" begin="4.1s" dur="0.01s" fill="freeze" />
@@ -389,6 +502,14 @@ export default function ScenarioLab() {
               </table>
             </div>
           )}
+
+          {tableVisible && !isPhaseActive('battle1') && (
+            <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
+              <button className={styles.primaryBtn} onClick={() => { setPhase('battle1'); setBattlePhase('running'); }}>
+                Next: Defense Check (Round 1) <ArrowRight size={16} />
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -401,46 +522,7 @@ export default function ScenarioLab() {
           </div>
 
           <div className={styles.arenaWrapper}>
-            {/* Labels */}
-            <div className={styles.arenaLabels}>
-              <div className={styles.arenaLabel}>
-                <Zap size={16} color="#ef4444" />
-                <span>Attacker AI</span>
-              </div>
-              <div className={styles.arenaLabel}>
-                <Activity size={16} color="#f59e0b" />
-                <span>Risk Scoring</span>
-              </div>
-              <div className={styles.arenaLabel}>
-                <Shield size={16} color="#2563eb" />
-                <span>Defender AI</span>
-              </div>
-            </div>
-
-            {/* Arena */}
-            <div className={styles.arena}>
-              {/* Defender shield pulse */}
-              <div className={styles.shieldPulse}></div>
-
-              {/* Lanes */}
-              {round1Txs.map((tx, i) => (
-                <div
-                  key={tx.id}
-                  className={styles.lane}
-                  style={{ top: `${12 + tx.y * 18}%` }}
-                >
-                  <div
-                    className={`${styles.txChip} ${styles[`risk_${tx.risk}`]} ${battlePhase !== 'idle' ? styles.moving : ''} ${round1Results[i] === 'detected' ? styles.caught : ''} ${round1Results[i] === 'missed' ? styles.escaped : ''}`}
-                    style={{ animationDelay: `${tx.delay}s` }}
-                  >
-                    <span className={styles.txLabel}>{tx.id}</span>
-                    <span className={`${styles.riskDot} ${styles[`dot_${tx.risk}`]}`}></span>
-                    {round1Results[i] === 'detected' && <CheckCircle2 size={12} className={styles.resultIcon} />}
-                    {round1Results[i] === 'missed' && <XCircle size={12} className={styles.resultIconFail} />}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <BattleArenaUI txs={round1Txs} progress={battlePhase === 'running' ? battle1Progress : (battlePhase === 'done' ? 10 : 0)} isRound2={false} />
 
             {/* Results summary */}
             {battlePhase === 'done' && phase === 'battle1' && (
@@ -449,9 +531,17 @@ export default function ScenarioLab() {
                   <XCircle size={18} color="#ef4444" />
                   <div>
                     <strong>Round 1 Failed</strong>
-                    <p>Defender missed {round1Results.filter(r => r === 'missed').length} of {round1Txs.length} fraudulent transactions.</p>
+                    <p>Defender missed {round1Txs.filter(tx => tx.risk === 'high' && !tx.detected).length} of {round1Txs.length} fraudulent transactions.</p>
                   </div>
                 </div>
+
+                {!isPhaseActive('policy') && (
+                  <div style={{ marginTop: '16px' }}>
+                    <button className={styles.primaryBtn} onClick={() => setPhase('policy')}>
+                      Next: Review Policy <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -490,11 +580,13 @@ export default function ScenarioLab() {
               </ul>
             </div>
 
-            <button className={styles.retestBtn} onClick={startRetest}>
-              <RotateCcw size={16} />
-              Adjust Policy & Retest
-              <ArrowRight size={16} />
-            </button>
+            {!isPhaseActive('battle2') && (
+              <button className={styles.retestBtn} onClick={startRetest}>
+                <RotateCcw size={16} />
+                Adjust Policy & Retest
+                <ArrowRight size={16} />
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -508,42 +600,7 @@ export default function ScenarioLab() {
           </div>
 
           <div className={styles.arenaWrapper}>
-            <div className={styles.arenaLabels}>
-              <div className={styles.arenaLabel}>
-                <Zap size={16} color="#ef4444" />
-                <span>Attacker AI</span>
-              </div>
-              <div className={styles.arenaLabel}>
-                <Activity size={16} color="#f59e0b" />
-                <span>Risk Scoring</span>
-              </div>
-              <div className={styles.arenaLabel}>
-                <Shield size={16} color="#22c55e" />
-                <span>Defender AI v2</span>
-              </div>
-            </div>
-
-            <div className={styles.arena}>
-              <div className={`${styles.shieldPulse} ${styles.shieldSuccess}`}></div>
-
-              {round2Txs.map((tx, i) => (
-                <div
-                  key={tx.id}
-                  className={styles.lane}
-                  style={{ top: `${12 + tx.y * 18}%` }}
-                >
-                  <div
-                    className={`${styles.txChip} ${styles[`risk_${tx.risk}`]} ${battlePhase !== 'idle' ? styles.moving : ''} ${round2Results[i] === 'detected' ? styles.caught : ''} ${round2Results[i] === 'missed' ? styles.escaped : ''}`}
-                    style={{ animationDelay: `${tx.delay}s` }}
-                  >
-                    <span className={styles.txLabel}>{tx.id}</span>
-                    <span className={`${styles.riskDot} ${styles[`dot_${tx.risk}`]}`}></span>
-                    {round2Results[i] === 'detected' && <CheckCircle2 size={12} className={styles.resultIcon} />}
-                    {round2Results[i] === 'missed' && <XCircle size={12} className={styles.resultIconFail} />}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <BattleArenaUI txs={round2Txs} progress={battlePhase === 'running' ? battle2Progress : (battlePhase === 'done' ? 10 : 0)} isRound2={true} />
 
             {battlePhase === 'done' && phase === 'battle2' && (
               <div className={`${styles.roundSummary} ${styles.fadeUp}`}>
@@ -554,6 +611,14 @@ export default function ScenarioLab() {
                     <p>All {round2Txs.length} fraudulent transactions detected after policy adjustment.</p>
                   </div>
                 </div>
+
+                {!isPhaseActive('success') && (
+                  <div style={{ marginTop: '16px' }}>
+                    <button className={styles.primaryBtn} onClick={() => setPhase('success')}>
+                      Next: View Results <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

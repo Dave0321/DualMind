@@ -31,7 +31,7 @@ const Sidebar = () => {
             <ShieldCheck size={24} color="#2563eb" />
           </div>
           <div className={styles.logoText}>
-            <h1>AML Shield</h1>
+            <h1>DualMind</h1>
             <p>Compliance OS</p>
           </div>
         </div>

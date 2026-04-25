@@ -6,7 +6,7 @@ import Sidebar from "@/components/Sidebar";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AML Shield | Compliance OS",
+  title: "DualMind | Compliance OS",
   description: "Advanced Anti-Money Laundering Detection System",
 };
 
