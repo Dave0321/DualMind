@@ -1,0 +1,1 @@
+﻿{"transactions":[{"id":"T001","fromAccount":"A001","toAccount":"A002","amount":50000,"currency":"USD","type":"WIRE","timestamp":"2024-01-15T10:00:00Z"}]}

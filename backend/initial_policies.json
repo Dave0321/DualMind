@@ -1,0 +1,40 @@
+[
+  {
+    "rule_name": "HighValueTransferToNewAccount",
+    "description": "Flags transfers over $10,000 to accounts less than 30 days old.",
+    "conditions": [
+      {
+        "feature": "amount",
+        "operator": ">",
+        "value": 10000
+      },
+      {
+        "feature": "receiver_account_age_days",
+        "operator": "<",
+        "value": 30
+      }
+    ],
+    "action": "flag_for_review",
+    "impact_score": "High",
+    "cost_score": "Medium"
+  },
+  {
+    "rule_name": "MultipleSmallDeposits",
+    "description": "Flags accounts receiving more than 10 deposits under $500 in 24 hours.",
+    "conditions": [
+      {
+        "feature": "receiver_deposit_count_24h_small",
+        "operator": ">",
+        "value": 10
+      },
+      {
+        "feature": "receiver_deposit_amount_avg_24h",
+        "operator": "<",
+        "value": 500
+      }
+    ],
+    "action": "flag_for_review",
+    "impact_score": "Medium",
+    "cost_score": "Low"
+  }
+]
