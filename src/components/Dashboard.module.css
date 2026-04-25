@@ -1,0 +1,450 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Header Styles */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.headerLeft h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.headerLeft p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.systemStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--accent-green);
+  border-radius: 50%;
+}
+
+.iconBtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--text-muted);
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background-color: var(--primary-blue);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  background-color: var(--primary-blue-light);
+  color: var(--primary-blue);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Stat Cards */
+.topStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.statCard {
+  background: white;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.statValue {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.statStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-green);
+}
+
+.progressCircle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.circleBg {
+  fill: none;
+  stroke: #f1f5f9;
+  stroke-width: 8;
+}
+
+.circleFill {
+  fill: none;
+  stroke: var(--primary-blue);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.progressText {
+  position: absolute;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trendValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-green);
+}
+
+.progressBarWrapper {
+  width: 120px;
+}
+
+/* Arena Styles - Now independent cards */
+.arenaGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.attackerCard, .defenderCard {
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  padding: 24px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.attackerIcon, .defenderIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attackerIcon { background-color: var(--accent-red-light); }
+.defenderIcon { background-color: var(--primary-blue-light); }
+
+.panelTitle {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-main);
+}
+
+.progressSection {
+  margin-bottom: 24px;
+}
+
+.progressSection p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.percent {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.progressBar {
+  height: 8px;
+  background-color: #f1f5f9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progressFill { height: 100%; background-color: var(--primary-blue); }
+.progressFillRed { height: 100%; background-color: var(--accent-red); }
+.progressFillBlue { height: 100%; background-color: var(--primary-blue); }
+
+.actionBtn {
+  width: 100%;
+  padding: 12px;
+  background-color: var(--accent-red-light);
+  color: var(--accent-red);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  margin-bottom: 24px;
+}
+
+.activityList {
+  border-top: 1px solid var(--border-color);
+  padding-top: 16px;
+}
+
+.listTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.activityList ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.activityList li {
+  font-size: 13px;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activityList li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-red);
+  border-radius: 50%;
+}
+
+/* Defender Stats */
+.defenderStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.defStatBoxRed, .defStatBoxBlue {
+  padding: 16px;
+  border-radius: var(--radius-md);
+}
+
+.defStatBoxRed { background-color: #fff1f2; }
+.defStatBoxBlue { background-color: #eff6ff; }
+
+.defStatBoxRed p, .defStatBoxBlue p {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.defStatBoxRed p { color: #be123c; }
+.defStatBoxBlue p { color: #1d4ed8; }
+
+.defStatBoxRed h3, .defStatBoxBlue h3 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.confidenceSection { margin-bottom: 24px; }
+
+.confidenceLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.confidenceVal { color: var(--primary-blue); }
+
+.modelInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.modelInfo span { color: var(--text-muted); }
+
+.modelTag {
+  background-color: #f1f5f9;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* Bottom Grid - Full width activity log */
+.fullWidthGrid {
+  display: block;
+}
+
+.activityLog {
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  padding: 24px;
+}
+
+
+.logHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.viewAll {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-blue);
+}
+
+.logTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.logTable th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 12px 16px;
+  background-color: #f8fafc;
+  border-bottom: 2px solid #e2e8f0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.logTable td {
+  padding: 14px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--text-main);
+  transition: background-color 0.2s;
+}
+
+.timeCol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.logTable tr:nth-child(even) td {
+  background-color: #f9fafb;
+}
+
+.logTable tr:hover td {
+  background-color: #f1f5f9;
+}
+
+.eventCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotBlue { background-color: var(--primary-blue); box-shadow: 0 0 6px rgba(37, 99, 235, 0.4); }
+.dotGray { background-color: #94a3b8; }
+
+.tagBlue, .tagGray {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tagBlue { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+.tagGray { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
