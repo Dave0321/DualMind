@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './HumanReview.module.css';
 import { 
   Calendar, 
@@ -14,7 +14,8 @@ import {
   ArrowDownRight,
   TrendingDown,
   TrendingUp,
-  Lightbulb
+  Lightbulb,
+  CheckCircle2
 } from 'lucide-react';
 
 const policies = [
@@ -86,8 +87,47 @@ const policies = [
 ];
 
 const HumanReview = () => {
-  const [selectedPolicyId, setSelectedPolicyId] = useState(policies[0].id);
-  const activePolicy = policies.find(p => p.id === selectedPolicyId) || policies[0];
+  const [approvedIds, setApprovedIds] = useState<string[]>([]);
+  const [selectedPolicyId, setSelectedPolicyId] = useState<string>('');
+  const [showToast, setShowToast] = useState(false);
+  
+  useEffect(() => {
+    const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
+    const ids = existing.map((p: any) => p.id);
+    setApprovedIds(ids);
+    const pending = policies.filter(p => !ids.includes(p.id));
+    if (pending.length > 0) {
+      setSelectedPolicyId(pending[0].id);
+    }
+  }, []);
+
+  const pendingPolicies = policies.filter(p => !approvedIds.includes(p.id));
+  const activePolicy = pendingPolicies.find(p => p.id === selectedPolicyId);
+
+  const handleApprove = () => {
+    if (typeof window !== 'undefined' && activePolicy) {
+      const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
+      const isAlreadyApproved = existing.some((p: any) => p.id === activePolicy.id);
+      
+      if (!isAlreadyApproved) {
+        const updated = [...existing, { ...activePolicy, approvedAt: new Date().toISOString() }];
+        localStorage.setItem('approvedPolicies', JSON.stringify(updated));
+        
+        const newApprovedIds = [...approvedIds, activePolicy.id];
+        setApprovedIds(newApprovedIds);
+        
+        const remaining = policies.filter(p => !newApprovedIds.includes(p.id));
+        if (remaining.length > 0) {
+          setSelectedPolicyId(remaining[0].id);
+        } else {
+          setSelectedPolicyId('');
+        }
+      }
+      
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 3000);
+    }
+  };
 
   return (
     <div className={styles.container}>
@@ -170,14 +210,14 @@ const HumanReview = () => {
       </div>
 
       {/* Middle Grid */}
-      <div className={styles.middleGrid}>
+      <div className={activePolicy ? styles.middleGrid : styles.middleGridFull}>
         {/* Left Column: Review Queue + Agreement */}
         <div className={styles.leftColumn}>
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderTitle}>
                 Review Queue
-                <span className={styles.badgePending}>12 Pending</span>
+                <span className={styles.badgePending}>{pendingPolicies.length} Pending</span>
               </div>
             </div>
             <div className={styles.tableWrapper}>
@@ -191,26 +231,34 @@ const HumanReview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {policies.map(policy => (
-                    <tr 
-                      key={policy.id} 
-                      className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
-                      onClick={() => setSelectedPolicyId(policy.id)}
-                    >
-                      <td className={styles.policyTitleCell}>{policy.title}</td>
-                      <td>
-                        <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
-                          {policy.decision}
-                        </span>
+                  {pendingPolicies.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                        No pending policies to review.
                       </td>
-                      <td>
-                        <span className={policy.riskScore >= 70 ? styles.scoreHigh : policy.riskScore >= 40 ? styles.scoreMed : styles.scoreLow}>
-                          {policy.riskScore}
-                        </span>
-                      </td>
-                      <td className={styles.timeText}>{policy.time}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    pendingPolicies.map(policy => (
+                      <tr 
+                        key={policy.id} 
+                        className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
+                        onClick={() => setSelectedPolicyId(policy.id)}
+                      >
+                        <td className={styles.policyTitleCell}>{policy.title}</td>
+                        <td>
+                          <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
+                            {policy.decision}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={policy.riskScore >= 70 ? styles.scoreHigh : policy.riskScore >= 40 ? styles.scoreMed : styles.scoreLow}>
+                            {policy.riskScore}
+                          </span>
+                        </td>
+                        <td className={styles.timeText}>{policy.time}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -258,9 +306,10 @@ const HumanReview = () => {
         </div>
 
         {/* Right: Detailed Impact Analysis */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardHeaderTitle}>Business Impact Analysis</div>
+        {activePolicy && (
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <div className={styles.cardHeaderTitle}>Business Impact Analysis</div>
           </div>
           <div className={styles.impactContent}>
             
@@ -342,12 +391,20 @@ const HumanReview = () => {
             </div>
 
             <div className={styles.approvalAction}>
-              <button className={styles.approveBtn}>Approve Policy Change</button>
+              <button className={styles.approveBtn} onClick={handleApprove}>Approve Policy Change</button>
             </div>
 
           </div>
         </div>
+        )}
       </div>
+
+      {showToast && (
+        <div className={styles.toast}>
+          <CheckCircle2 size={20} />
+          <span>Policy approved and saved to Policy History!</span>
+        </div>
+      )}
     </div>
   );
 };

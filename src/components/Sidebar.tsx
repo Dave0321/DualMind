@@ -10,7 +10,8 @@ import {
   UserCheck, 
   Settings, 
   LogOut, 
-  ShieldCheck 
+  ShieldCheck,
+  History as HistoryIcon
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -19,6 +20,7 @@ const Sidebar = () => {
     { icon: LayoutDashboard, label: 'Dashboard', href: '/' },
     { icon: FlaskConical, label: 'Scenario Lab', href: '/scenario-lab' },
     { icon: UserCheck, label: 'Human Review', href: '/human-review' },
+    { icon: HistoryIcon, label: 'Policy History', href: '/history' },
   ];
 
   return (
