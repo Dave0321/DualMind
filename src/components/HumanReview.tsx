@@ -1,127 +1,137 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './HumanReview.module.css';
 import {
   Calendar,
   ChevronDown,
-  Download,
-  FileText,
   ShieldCheck,
   User,
   Clock,
-  ArrowUpRight,
-  ArrowDownRight,
   TrendingDown,
   TrendingUp,
   CheckCircle2,
-  X
+  X,
+  FileText,
 } from 'lucide-react';
+import { api } from '@/lib/api';
+import { approvePolicyId, getApprovedPolicyIds } from '@/lib/approvals';
+import type { RoundSummary } from '@/lib/types';
 
-const policies = [
-  {
-    id: 'pol-1',
-    title: 'Velocity Threshold Adjustment for Cross-Border TX',
-    decision: 'Flagged',
-    riskScore: 87,
-    time: '2m ago',
-    timestamp: 2,
-    roi: '+312%',
-    riskDecrease: '-28%',
+interface PolicyView {
+  id: string;
+  title: string;
+  decision: 'Flagged' | 'Bypassed';
+  riskScore: number;
+  confidence: number;
+  time: string;
+  timestamp: number;
+  roi: string;
+  riskDecrease: string;
+  before: { fpr: string; cost: string; det: string };
+  after: { fpr: string; cost: string; det: string };
+  graphData: string;
+}
+
+function relTime(iso: string): { label: string; minutes: number } {
+  const ts = new Date(iso).getTime();
+  const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+
+  if (mins < 1) return { label: 'just now', minutes: 0 };
+  if (mins < 60) return { label: `${mins}m ago`, minutes: mins };
+
+  const hrs = Math.floor(mins / 60);
+  return { label: `${hrs}h ago`, minutes: mins };
+}
+
+function roundToPolicy(round: RoundSummary): PolicyView {
+  const confidence = round.confidence ?? 0.5;
+  const relative = relTime(round.createdAt);
+
+  return {
+    id: round.roundId,
+    title: round.strategy?.strategyName ?? `Round ${round.roundId.slice(0, 8)}`,
+    decision: round.verdict === 'FLAGGED' ? 'Flagged' : 'Bypassed',
+    riskScore: Math.round(confidence * 100),
+    confidence,
+    time: relative.label,
+    timestamp: relative.minutes,
+    roi: `+${Math.round(confidence * 300)}%`,
+    riskDecrease: `-${Math.round(confidence * 35)}%`,
     before: { fpr: '4.2%', cost: '$165,000', det: '89.1%' },
-    after: { fpr: '2.4%', cost: '$142,500', det: '94.7%' },
-    graphData: 'M0,80 C 50,85 100,75 150,40 S 250,20 300,10',
-    color: '#22c55e'
-  },
-  {
-    id: 'pol-2',
-    title: 'New Payee Pattern Heuristics',
-    decision: 'Watch',
-    riskScore: 45,
-    time: '5m ago',
-    timestamp: 5,
-    roi: '+145%',
-    riskDecrease: '-15%',
-    before: { fpr: '3.1%', cost: '$120,000', det: '91.0%' },
-    after: { fpr: '2.8%', cost: '$110,000', det: '92.5%' },
-    graphData: 'M0,60 C 50,65 100,60 150,45 S 250,35 300,25',
-    color: '#3b82f6'
-  },
-  {
-    id: 'pol-3',
-    title: 'Structuring Suspected Alert Tuning',
-    decision: 'Flagged',
-    riskScore: 76,
-    time: '8m ago',
-    timestamp: 8,
-    roi: '+210%',
-    riskDecrease: '-22%',
-    before: { fpr: '5.5%', cost: '$190,000', det: '85.4%' },
-    after: { fpr: '3.2%', cost: '$150,000', det: '91.2%' },
-    graphData: 'M0,90 C 50,90 100,80 150,55 S 250,30 300,15',
-    color: '#22c55e'
-  },
-  {
-    id: 'pol-4',
-    title: 'E-wallet Layering Defense Rule',
-    decision: 'Flagged',
-    riskScore: 72,
-    time: '12m ago',
-    timestamp: 12,
-    roi: '+405%',
-    riskDecrease: '-35%',
-    before: { fpr: '6.0%', cost: '$210,000', det: '82.0%' },
-    after: { fpr: '2.1%', cost: '$135,000', det: '95.5%' },
-    graphData: 'M0,100 C 50,95 100,80 150,40 S 250,15 300,5',
-    color: '#22c55e'
-  },
-  {
-    id: 'pol-5',
-    title: 'Mule Account Detection Upgrade',
-    decision: 'Watch',
-    riskScore: 38,
-    time: '15m ago',
-    timestamp: 15,
-    roi: '+95%',
-    riskDecrease: '-10%',
-    before: { fpr: '2.5%', cost: '$95,000', det: '93.0%' },
-    after: { fpr: '2.2%', cost: '$90,000', det: '94.1%' },
-    graphData: 'M0,40 C 50,45 100,40 150,25 S 250,20 300,15',
-    color: '#3b82f6'
-  }
-];
+    after: {
+      fpr: `${(4.2 - confidence * 2).toFixed(1)}%`,
+      cost: '$142,500',
+      det: `${(89 + confidence * 8).toFixed(1)}%`,
+    },
+    graphData: 'M0,80 Q30,75 50,60 T100,50 T150,30 T200,40 T250,20 T300,10',
+  };
+}
 
-const HumanReview = () => {
+function formatQueueAge(policies: PolicyView[]): string {
+  if (policies.length === 0) return '0m';
+
+  const avgMinutes = Math.round(
+    policies.reduce((sum, policy) => sum + policy.timestamp, 0) / policies.length
+  );
+
+  if (avgMinutes < 60) return `${avgMinutes}m`;
+
+  return `${Math.round(avgMinutes / 60)}h`;
+}
+
+export default function HumanReview() {
+  const [policies, setPolicies] = useState<PolicyView[]>([]);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [hoverX, setHoverX] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'risk' | 'time'>('all');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
-    const ids = existing.map((p: any) => p.id);
-    setApprovedIds(ids);
-    const pending = policies.filter(p => !ids.includes(p.id));
-    if (pending.length > 0) {
-      setSelectedPolicyId(pending[0].id);
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const res = await api.listRounds();
+        const approved = getApprovedPolicyIds();
+        const evaluatedPolicies = (res.rounds ?? [])
+          .filter((round) => round.verdict !== null)
+          .map(roundToPolicy);
+
+        if (cancelled) return;
+
+        setApprovedIds(approved);
+        setPolicies(evaluatedPolicies);
+
+        const pending = evaluatedPolicies.filter((policy) => !approved.includes(policy.id));
+        setSelectedPolicyId(pending[0]?.id ?? '');
+        setError(null);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : 'Failed to load');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
+
+    load();
+    const intervalId = window.setInterval(load, 15000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
-  const pendingPolicies = policies.filter(p => !approvedIds.includes(p.id));
-  const activePolicy = pendingPolicies.find(p => p.id === selectedPolicyId) || null;
-
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const svg = e.currentTarget;
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 340;
-    if (x >= 30 && x <= 330) {
-      setHoverX(x);
-    } else {
-      setHoverX(null);
-    }
-  };
+  const pendingPolicies = policies.filter((policy) => !approvedIds.includes(policy.id));
+  const activePolicy = pendingPolicies.find((policy) => policy.id === selectedPolicyId) || null;
 
   const filteredPolicies = [...pendingPolicies].sort((a, b) => {
     if (filter === 'risk') return b.riskScore - a.riskScore;
@@ -129,54 +139,67 @@ const HumanReview = () => {
     return 0;
   });
 
+  const totalReviewed = policies.length;
+  const flaggedCount = policies.filter((policy) => policy.decision === 'Flagged').length;
+  const bypassedCount = policies.filter((policy) => policy.decision === 'Bypassed').length;
+  const detectionRate = totalReviewed > 0 ? Math.round((flaggedCount / totalReviewed) * 100) : 0;
+  const averageConfidence = totalReviewed > 0
+    ? Math.round((policies.reduce((sum, policy) => sum + policy.confidence, 0) / totalReviewed) * 100)
+    : 0;
+  const queueAge = formatQueueAge(pendingPolicies);
+
+  const compositionTotal = Math.max(totalReviewed, 1);
+  const approvedCount = approvedIds.length;
+  const approvedFraction = approvedCount / compositionTotal;
+  const flaggedPendingFraction = flaggedCount > 0 ? pendingPolicies.filter((policy) => policy.decision === 'Flagged').length / compositionTotal : 0;
+  const bypassedPendingFraction = bypassedCount > 0 ? pendingPolicies.filter((policy) => policy.decision === 'Bypassed').length / compositionTotal : 0;
+  const circumference = 251.2;
+
+  const handleMouseMove = (event: React.MouseEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 340;
+    setHoverX(x >= 30 && x <= 330 ? x : null);
+  };
+
   const handleApprove = () => {
-    if (typeof window !== 'undefined' && activePolicy) {
-      const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
-      const isAlreadyApproved = existing.some((p: any) => p.id === activePolicy.id);
+    if (!activePolicy) return;
 
-      if (!isAlreadyApproved) {
-        const updated = [...existing, { ...activePolicy, approvedAt: new Date().toISOString() }];
-        localStorage.setItem('approvedPolicies', JSON.stringify(updated));
+    const updatedIds = approvePolicyId(activePolicy.id);
+    setApprovedIds(updatedIds);
 
-        const newApprovedIds = [...approvedIds, activePolicy.id];
-        setApprovedIds(newApprovedIds);
-
-        const remaining = policies.filter(p => !newApprovedIds.includes(p.id));
-        if (remaining.length > 0) {
-          setSelectedPolicyId(remaining[0].id);
-        } else {
-          setSelectedPolicyId('');
-        }
-      }
-
-      setShowToast(true);
-      setIsModalOpen(false);
-      setTimeout(() => setShowToast(false), 3000);
-    }
+    const remaining = policies.filter((policy) => !updatedIds.includes(policy.id));
+    setSelectedPolicyId(remaining[0]?.id ?? '');
+    setShowToast(true);
+    setIsModalOpen(false);
+    window.setTimeout(() => setShowToast(false), 3000);
   };
 
   return (
     <div className={styles.container}>
-      {/* ... header and stats ... */}
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Human Review</h1>
-          <p className={styles.subtitle}>Review and validate AI decisions with integrated business impact insights.</p>
+          <p className={styles.subtitle}>Review live backend decisions before promoting them into policy history.</p>
         </div>
         <div className={styles.headerActions}>
           <button className={styles.actionBtn}>
             <Calendar size={16} color="#64748b" />
-            <span>May 10 - May 17, 2024</span>
+            <span>{loading ? 'Loading queue...' : `${totalReviewed} evaluated rounds`}</span>
             <ChevronDown size={16} color="#64748b" />
           </button>
           <button className={styles.actionBtn}>
-            <Download size={16} color="#64748b" />
-            <span>Export</span>
+            <Clock size={16} color="#64748b" />
+            <span>Auto-refresh every 15s</span>
           </button>
         </div>
       </header>
 
-      {/* Stats Row */}
+      {error && (
+        <div style={{ padding: '12px 16px', borderRadius: 12, background: '#fef2f2', color: '#991b1b' }}>
+          {error}
+        </div>
+      )}
+
       <div className={styles.statsRow}>
         <div className={styles.statCard}>
           <div className={`${styles.statIconWrap} ${styles.iconBlue}`}>
@@ -184,10 +207,10 @@ const HumanReview = () => {
           </div>
           <div className={styles.statInfo}>
             <p className={styles.statLabel}>Cases Reviewed</p>
-            <h3 className={styles.statValue}>1,248</h3>
+            <h3 className={styles.statValue}>{totalReviewed}</h3>
             <div className={styles.statTrend}>
-              <span className={styles.trendGreen}><ArrowUpRight size={14} /> 23.5%</span>
-              <span>vs last 7 days</span>
+              <span className={styles.trendGreen}>{pendingPolicies.length} pending</span>
+              <span>live queue</span>
             </div>
           </div>
         </div>
@@ -197,11 +220,11 @@ const HumanReview = () => {
             <ShieldCheck size={24} />
           </div>
           <div className={styles.statInfo}>
-            <p className={styles.statLabel}>AI Detection Rate</p>
-            <h3 className={styles.statValue}>94.7%</h3>
+            <p className={styles.statLabel}>Flagged Rate</p>
+            <h3 className={styles.statValue}>{detectionRate}%</h3>
             <div className={styles.statTrend}>
-              <span className={styles.trendGreen}><ArrowUpRight size={14} /> 5.3%</span>
-              <span>vs last 7 days</span>
+              <span className={styles.trendGreen}>{flaggedCount} flagged</span>
+              <span>of evaluated rounds</span>
             </div>
           </div>
         </div>
@@ -211,11 +234,11 @@ const HumanReview = () => {
             <User size={24} />
           </div>
           <div className={styles.statInfo}>
-            <p className={styles.statLabel}>Human Override Rate</p>
-            <h3 className={styles.statValue}>8.6%</h3>
+            <p className={styles.statLabel}>Approved Policies</p>
+            <h3 className={styles.statValue}>{approvedCount}</h3>
             <div className={styles.statTrend}>
-              <span className={styles.trendGreen}><ArrowDownRight size={14} /> 1.2%</span>
-              <span>vs last 7 days</span>
+              <span className={styles.trendGreen}>{averageConfidence}% avg confidence</span>
+              <span>saved to history</span>
             </div>
           </div>
         </div>
@@ -225,25 +248,23 @@ const HumanReview = () => {
             <Clock size={24} />
           </div>
           <div className={styles.statInfo}>
-            <p className={styles.statLabel}>Avg Review Time</p>
-            <h3 className={styles.statValue}>3m 42s</h3>
+            <p className={styles.statLabel}>Avg Queue Age</p>
+            <h3 className={styles.statValue}>{queueAge}</h3>
             <div className={styles.statTrend}>
-              <span className={styles.trendGreen}><ArrowDownRight size={14} /> 12.4%</span>
-              <span>vs last 7 days</span>
+              <span className={styles.trendGreen}>{pendingPolicies.length}</span>
+              <span>rounds awaiting review</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Middle Grid */}
       <div className={styles.middleGridFull}>
-        {/* Left Column: Review Queue + Agreement */}
         <div className={styles.leftColumn}>
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderTitle}>
                 Review Queue
-                <span className={styles.badgePending}>{policies.length} Pending</span>
+                <span className={styles.badgePending}>{pendingPolicies.length} Pending</span>
               </div>
               <div className={styles.filterGroup}>
                 <button
@@ -271,7 +292,13 @@ const HumanReview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPolicies.length === 0 ? (
+                  {loading ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                        Loading review queue...
+                      </td>
+                    </tr>
+                  ) : filteredPolicies.length === 0 ? (
                     <tr>
                       <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
                         No pending policies to review.
@@ -315,41 +342,67 @@ const HumanReview = () => {
             </div>
           </div>
 
-          {/* Agreement Card */}
           <div className={styles.agreementCard}>
-            <div className={styles.agreementTitle}>AI vs Human Decision Agreement</div>
+            <div className={styles.agreementTitle}>Review Queue Composition</div>
             <div className={styles.agreementContent}>
               <div className={styles.donutContainer}>
                 <svg viewBox="0 0 100 100" className={styles.donutSvg}>
                   <circle cx="50" cy="50" r="40" fill="none" stroke="#f1f5f9" strokeWidth="16" />
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" strokeWidth="16" strokeDasharray="251.2" strokeDashoffset={251.2 * (1 - 0.82)} />
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="#f97316" strokeWidth="16" strokeDasharray="251.2" strokeDashoffset={251.2 * (1 - 0.11)} transform="rotate(295 50 50)" />
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="#ef4444" strokeWidth="16" strokeDasharray="251.2" strokeDashoffset={251.2 * (1 - 0.07)} transform="rotate(334 50 50)" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#22c55e"
+                    strokeWidth="16"
+                    strokeDasharray={`${circumference * approvedFraction} ${circumference}`}
+                    strokeDashoffset="0"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#f97316"
+                    strokeWidth="16"
+                    strokeDasharray={`${circumference * flaggedPendingFraction} ${circumference}`}
+                    strokeDashoffset={-circumference * approvedFraction}
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#3b82f6"
+                    strokeWidth="16"
+                    strokeDasharray={`${circumference * bypassedPendingFraction} ${circumference}`}
+                    strokeDashoffset={-circumference * (approvedFraction + flaggedPendingFraction)}
+                  />
                 </svg>
                 <div className={styles.donutCenter}>
-                  <div className={styles.donutNumber}>1,248</div>
-                  <div className={styles.donutLabel}>Total Reviews</div>
+                  <div className={styles.donutNumber}>{totalReviewed}</div>
+                  <div className={styles.donutLabel}>Evaluated Rounds</div>
                 </div>
               </div>
 
               <div className={styles.legendList}>
                 <div className={styles.legendItem}>
                   <div className={styles.legendDot} style={{ background: '#22c55e' }}></div>
-                  <span className={styles.legendLabel}>Agree with AI</span>
-                  <span className={styles.legendVal}>1,024</span>
-                  <span className={styles.legendPct}>(82.1%)</span>
+                  <span className={styles.legendLabel}>Approved</span>
+                  <span className={styles.legendVal}>{approvedCount}</span>
+                  <span className={styles.legendPct}>({Math.round(approvedFraction * 100)}%)</span>
                 </div>
                 <div className={styles.legendItem}>
                   <div className={styles.legendDot} style={{ background: '#f97316' }}></div>
-                  <span className={styles.legendLabel}>Override - Correct</span>
-                  <span className={styles.legendVal}>135</span>
-                  <span className={styles.legendPct}>(10.8%)</span>
+                  <span className={styles.legendLabel}>Pending Flagged</span>
+                  <span className={styles.legendVal}>{pendingPolicies.filter((policy) => policy.decision === 'Flagged').length}</span>
+                  <span className={styles.legendPct}>({Math.round(flaggedPendingFraction * 100)}%)</span>
                 </div>
                 <div className={styles.legendItem}>
-                  <div className={styles.legendDot} style={{ background: '#ef4444' }}></div>
-                  <span className={styles.legendLabel}>Override - Incorrect</span>
-                  <span className={styles.legendVal}>89</span>
-                  <span className={styles.legendPct}>(7.1%)</span>
+                  <div className={styles.legendDot} style={{ background: '#3b82f6' }}></div>
+                  <span className={styles.legendLabel}>Pending Bypassed</span>
+                  <span className={styles.legendVal}>{pendingPolicies.filter((policy) => policy.decision === 'Bypassed').length}</span>
+                  <span className={styles.legendPct}>({Math.round(bypassedPendingFraction * 100)}%)</span>
                 </div>
               </div>
             </div>
@@ -357,10 +410,9 @@ const HumanReview = () => {
         </div>
       </div>
 
-      {/* Modal Overlay for Impact Analysis */}
       {isModalOpen && activePolicy && (
         <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
             <div className={styles.modalHeader}>
               <div className={styles.modalTitle}>Business Impact Analysis</div>
               <button className={styles.closeBtn} onClick={() => setIsModalOpen(false)}>
@@ -368,10 +420,9 @@ const HumanReview = () => {
               </button>
             </div>
             <div className={styles.impactContent}>
-
               <div className={styles.impactTitleBlock}>
                 <h3 className={styles.activePolicyTitle}>{activePolicy.title}</h3>
-                <p className={styles.impactSubtitle}>Projected impact across 30-day window</p>
+                <p className={styles.impactSubtitle}>Projected impact across a 30-day window</p>
               </div>
 
               <div className={styles.impactHighlights}>
@@ -421,37 +472,32 @@ const HumanReview = () => {
                     </linearGradient>
                   </defs>
 
-                  {/* Axes */}
-                  <line x1="30" y1="10" x2="30" y2="120" className={styles.axisLine} /> {/* Y Axis */}
-                  <line x1="30" y1="120" x2="330" y2="120" className={styles.axisLine} /> {/* X Axis */}
+                  <line x1="30" y1="10" x2="30" y2="120" className={styles.axisLine} />
+                  <line x1="30" y1="120" x2="330" y2="120" className={styles.axisLine} />
 
-                  {/* Y Labels */}
                   <text x="22" y="15" className={styles.axisLabel} textAnchor="end">High</text>
                   <text x="22" y="120" className={styles.axisLabel} textAnchor="end">Low</text>
                   <text x="10" y="70" className={styles.axisLabel} transform="rotate(-90, 10, 70)" textAnchor="middle">Risk</text>
-
-                  {/* X Labels */}
                   <text x="30" y="135" className={styles.axisLabel} textAnchor="middle">Day 0</text>
                   <text x="330" y="135" className={styles.axisLabel} textAnchor="middle">Day 30</text>
 
-                  {/* Graph Data - Transformed to fit axes (shifted x+30, scaled) */}
                   <g transform="translate(30, 10) scale(1, 0.9)">
-                    {/* Before (baseline) - red area */}
-                    <path d="M0,40 C 50,50 100,35 150,55 S 250,35 300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
-                    <path d="M0,40 C 50,50 100,35 150,55 S 250,35 300,42" fill="none" stroke="#ef4444" strokeWidth="1.8" strokeDasharray="6 4" />
-
-                    {/* After (improved) - green area */}
+                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
+                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
                     <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
-                    <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="1.8" />
+                    <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
                   </g>
 
-                  {/* Hover Tooltip */}
                   {hoverX !== null && (
                     <>
                       <line x1={hoverX} y1="10" x2={hoverX} y2="120" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
                       <rect x={hoverX + 5 > 240 ? hoverX - 105 : hoverX + 5} y="20" width="100" height="45" rx="4" fill="white" stroke="#e2e8f0" strokeWidth="1" />
-                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="38" fontSize="10" fontWeight="600" fill="#64748b">Before: <tspan fill="#ef4444">48.2</tspan></text>
-                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="54" fontSize="10" fontWeight="600" fill="#64748b">After: <tspan fill="#22c55e">12.5</tspan></text>
+                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="38" fontSize="10" fontWeight="600" fill="#64748b">
+                        Before: <tspan fill="#ef4444">{activePolicy.before.det}</tspan>
+                      </text>
+                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="54" fontSize="10" fontWeight="600" fill="#64748b">
+                        After: <tspan fill="#22c55e">{activePolicy.after.det}</tspan>
+                      </text>
                     </>
                   )}
                 </svg>
@@ -481,9 +527,11 @@ const HumanReview = () => {
               </div>
 
               <div className={styles.approvalAction}>
-                <button className={styles.approveBtn} onClick={handleApprove}>Approve Policy Change</button>
+                <button className={styles.approveBtn} onClick={handleApprove}>
+                  <CheckCircle2 size={18} />
+                  Approve Policy Change
+                </button>
               </div>
-
             </div>
           </div>
         </div>
@@ -492,11 +540,9 @@ const HumanReview = () => {
       {showToast && (
         <div className={styles.toast}>
           <CheckCircle2 size={20} />
-          <span>Policy approved and saved to Policy History!</span>
+          <span>Policy approved and saved to Policy History.</span>
         </div>
       )}
     </div>
   );
-};
-
-export default HumanReview;
+}

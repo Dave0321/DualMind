@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Flagger Frontend
 
-## Getting Started
+`Flagger` is the primary frontend for this project. It is a static Next.js export that calls the backend API in `../backend`.
 
-First, run the development server:
+## Local development
+
+1. Start the backend from `backend/`:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The backend listens on `http://127.0.0.1:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Configure the frontend API base URL:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local
+```
 
-## Learn More
+Set:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Start the frontend from `Flagger/`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+The frontend listens on `http://127.0.0.1:3001`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Production build
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Generate the static site:
+
+```bash
+npm run build
+```
+
+The exported site is written to `out/`.
+
+To preview the static build locally:
+
+```bash
+npm start
+```
+
+## AWS deployment
+
+The supported production deployment path is AWS S3 + CloudFront through the CDK stack in `../backend`.
+
+1. Build the frontend static export:
+
+```bash
+cd ../backend
+npm run frontend:build
+```
+
+2. Deploy the full AWS stack, including the frontend bucket, CloudFront distribution, API, and invalidation:
+
+```bash
+npm run deploy:aws
+```
+
+3. Verify the public frontend and API:
+
+```bash
+npm run verify:frontend
+npm run verify:public
+```
+
+Deployment notes:
+- The CloudFront distribution serves the static frontend from S3.
+- `/api/*` and `/health` are proxied through the same CloudFront domain to the AWS API Gateway backend.
+- Because the frontend and API share one public AWS domain, `NEXT_PUBLIC_API_BASE_URL` is optional in production.
+- If you do want to point the frontend at a separate API hostname, you can still set `NEXT_PUBLIC_API_BASE_URL` before building.
+
+## Notes
+
+- The frontend relies on `NEXT_PUBLIC_API_BASE_URL` for backend calls.
+- `next.config.ts` uses `output: "export"` and `images.unoptimized` so the app is safe for static hosting.
+- Human review approvals are stored in browser local storage under `approvedPolicyIds`.
+- When `NEXT_PUBLIC_API_BASE_URL` is unset, the app uses `http://127.0.0.1:3000` on localhost and same-origin API paths everywhere else.
