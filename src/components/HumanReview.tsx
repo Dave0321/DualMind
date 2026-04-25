@@ -14,7 +14,7 @@ import {
   ArrowDownRight,
   TrendingDown,
   TrendingUp,
-  Lightbulb
+  Filter
 } from 'lucide-react';
 
 const policies = [
@@ -24,6 +24,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 87,
     time: '2m ago',
+    timestamp: 2,
     roi: '+312%',
     riskDecrease: '-28%',
     before: { fpr: '4.2%', cost: '$165,000', det: '89.1%' },
@@ -37,6 +38,7 @@ const policies = [
     decision: 'Watch',
     riskScore: 45,
     time: '5m ago',
+    timestamp: 5,
     roi: '+145%',
     riskDecrease: '-15%',
     before: { fpr: '3.1%', cost: '$120,000', det: '91.0%' },
@@ -50,6 +52,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 76,
     time: '8m ago',
+    timestamp: 8,
     roi: '+210%',
     riskDecrease: '-22%',
     before: { fpr: '5.5%', cost: '$190,000', det: '85.4%' },
@@ -63,6 +66,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 72,
     time: '12m ago',
+    timestamp: 12,
     roi: '+405%',
     riskDecrease: '-35%',
     before: { fpr: '6.0%', cost: '$210,000', det: '82.0%' },
@@ -76,6 +80,7 @@ const policies = [
     decision: 'Watch',
     riskScore: 38,
     time: '15m ago',
+    timestamp: 15,
     roi: '+95%',
     riskDecrease: '-10%',
     before: { fpr: '2.5%', cost: '$95,000', det: '93.0%' },
@@ -87,11 +92,31 @@ const policies = [
 
 const HumanReview = () => {
   const [selectedPolicyId, setSelectedPolicyId] = useState(policies[0].id);
+  const [hoverX, setHoverX] = useState<number | null>(null);
+  const [filter, setFilter] = useState<'all' | 'risk' | 'time'>('all');
+
   const activePolicy = policies.find(p => p.id === selectedPolicyId) || policies[0];
+
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 340;
+    if (x >= 30 && x <= 330) {
+      setHoverX(x);
+    } else {
+      setHoverX(null);
+    }
+  };
+
+  const filteredPolicies = [...policies].sort((a, b) => {
+    if (filter === 'risk') return b.riskScore - a.riskScore;
+    if (filter === 'time') return a.timestamp - b.timestamp;
+    return 0;
+  });
 
   return (
     <div className={styles.container}>
-      {/* Header */}
+      {/* ... header and stats ... */}
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Human Review</h1>
@@ -177,7 +202,21 @@ const HumanReview = () => {
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderTitle}>
                 Review Queue
-                <span className={styles.badgePending}>12 Pending</span>
+                <span className={styles.badgePending}>{policies.length} Pending</span>
+              </div>
+              <div className={styles.filterGroup}>
+                <button 
+                  className={`${styles.filterBtn} ${filter === 'risk' ? styles.filterActive : ''}`}
+                  onClick={() => setFilter(filter === 'risk' ? 'all' : 'risk')}
+                >
+                  <TrendingUp size={14} /> Risk
+                </button>
+                <button 
+                  className={`${styles.filterBtn} ${filter === 'time' ? styles.filterActive : ''}`}
+                  onClick={() => setFilter(filter === 'time' ? 'all' : 'time')}
+                >
+                  <Clock size={14} /> Time
+                </button>
               </div>
             </div>
             <div className={styles.tableWrapper}>
@@ -191,7 +230,7 @@ const HumanReview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {policies.map(policy => (
+                  {filteredPolicies.map(policy => (
                     <tr 
                       key={policy.id} 
                       className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
@@ -298,7 +337,13 @@ const HumanReview = () => {
                   </span>
                 </div>
               </div>
-              <svg className={styles.fullGraph} viewBox="0 0 300 120" preserveAspectRatio="none">
+              <svg 
+                className={styles.fullGraph} 
+                viewBox="0 0 340 150" 
+                preserveAspectRatio="xMidYMid meet"
+                onMouseMove={handleMouseMove}
+                onMouseLeave={() => setHoverX(null)}
+              >
                 <defs>
                   <linearGradient id={`grad-after-${activePolicy.id}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#22c55e" stopOpacity="0.15"/>
@@ -309,12 +354,40 @@ const HumanReview = () => {
                     <stop offset="100%" stopColor="#ef4444" stopOpacity="0"/>
                   </linearGradient>
                 </defs>
-                {/* Before (baseline) - red area */}
-                <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
-                <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
-                {/* After (improved) - green area */}
-                <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
-                <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
+                
+                {/* Axes */}
+                <line x1="30" y1="10" x2="30" y2="120" className={styles.axisLine} /> {/* Y Axis */}
+                <line x1="30" y1="120" x2="330" y2="120" className={styles.axisLine} /> {/* X Axis */}
+                
+                {/* Y Labels */}
+                <text x="22" y="15" className={styles.axisLabel} textAnchor="end">High</text>
+                <text x="22" y="120" className={styles.axisLabel} textAnchor="end">Low</text>
+                <text x="10" y="70" className={styles.axisLabel} transform="rotate(-90, 10, 70)" textAnchor="middle">Risk</text>
+                
+                {/* X Labels */}
+                <text x="30" y="135" className={styles.axisLabel} textAnchor="middle">Day 0</text>
+                <text x="330" y="135" className={styles.axisLabel} textAnchor="middle">Day 30</text>
+
+                {/* Graph Data - Transformed to fit axes (shifted x+30, scaled) */}
+                <g transform="translate(30, 10) scale(1, 0.9)">
+                  {/* Before (baseline) - red area */}
+                  <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
+                  <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
+                  
+                  {/* After (improved) - green area */}
+                  <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
+                  <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
+                </g>
+
+                {/* Hover Tooltip */}
+                {hoverX !== null && (
+                  <>
+                    <line x1={hoverX} y1="10" x2={hoverX} y2="120" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
+                    <rect x={hoverX + 5 > 240 ? hoverX - 105 : hoverX + 5} y="20" width="100" height="45" rx="4" fill="white" stroke="#e2e8f0" strokeWidth="1" />
+                    <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="38" fontSize="10" fontWeight="600" fill="#64748b">Before: <tspan fill="#ef4444">48.2</tspan></text>
+                    <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="54" fontSize="10" fontWeight="600" fill="#64748b">After: <tspan fill="#22c55e">12.5</tspan></text>
+                  </>
+                )}
               </svg>
             </div>
 
