@@ -2,20 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import styles from './HumanReview.module.css';
-import { 
-  Calendar, 
-  ChevronDown, 
-  Download, 
-  FileText, 
-  ShieldCheck, 
-  User, 
-  Clock, 
-  ArrowUpRight, 
+import {
+  Calendar,
+  ChevronDown,
+  Download,
+  FileText,
+  ShieldCheck,
+  User,
+  Clock,
+  ArrowUpRight,
   ArrowDownRight,
   TrendingDown,
   TrendingUp,
-  Lightbulb,
-  CheckCircle2
+  Filter
 } from 'lucide-react';
 
 const policies = [
@@ -25,6 +24,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 87,
     time: '2m ago',
+    timestamp: 2,
     roi: '+312%',
     riskDecrease: '-28%',
     before: { fpr: '4.2%', cost: '$165,000', det: '89.1%' },
@@ -38,6 +38,7 @@ const policies = [
     decision: 'Watch',
     riskScore: 45,
     time: '5m ago',
+    timestamp: 5,
     roi: '+145%',
     riskDecrease: '-15%',
     before: { fpr: '3.1%', cost: '$120,000', det: '91.0%' },
@@ -51,6 +52,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 76,
     time: '8m ago',
+    timestamp: 8,
     roi: '+210%',
     riskDecrease: '-22%',
     before: { fpr: '5.5%', cost: '$190,000', det: '85.4%' },
@@ -64,6 +66,7 @@ const policies = [
     decision: 'Flagged',
     riskScore: 72,
     time: '12m ago',
+    timestamp: 12,
     roi: '+405%',
     riskDecrease: '-35%',
     before: { fpr: '6.0%', cost: '$210,000', det: '82.0%' },
@@ -77,6 +80,7 @@ const policies = [
     decision: 'Watch',
     riskScore: 38,
     time: '15m ago',
+    timestamp: 15,
     roi: '+95%',
     riskDecrease: '-10%',
     before: { fpr: '2.5%', cost: '$95,000', det: '93.0%' },
@@ -87,51 +91,32 @@ const policies = [
 ];
 
 const HumanReview = () => {
-  const [approvedIds, setApprovedIds] = useState<string[]>([]);
-  const [selectedPolicyId, setSelectedPolicyId] = useState<string>('');
-  const [showToast, setShowToast] = useState(false);
-  
-  useEffect(() => {
-    const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
-    const ids = existing.map((p: any) => p.id);
-    setApprovedIds(ids);
-    const pending = policies.filter(p => !ids.includes(p.id));
-    if (pending.length > 0) {
-      setSelectedPolicyId(pending[0].id);
-    }
-  }, []);
+  const [selectedPolicyId, setSelectedPolicyId] = useState(policies[0].id);
+  const [hoverX, setHoverX] = useState<number | null>(null);
+  const [filter, setFilter] = useState<'all' | 'risk' | 'time'>('all');
 
-  const pendingPolicies = policies.filter(p => !approvedIds.includes(p.id));
-  const activePolicy = pendingPolicies.find(p => p.id === selectedPolicyId);
+  const activePolicy = policies.find(p => p.id === selectedPolicyId) || policies[0];
 
-  const handleApprove = () => {
-    if (typeof window !== 'undefined' && activePolicy) {
-      const existing = JSON.parse(localStorage.getItem('approvedPolicies') || '[]');
-      const isAlreadyApproved = existing.some((p: any) => p.id === activePolicy.id);
-      
-      if (!isAlreadyApproved) {
-        const updated = [...existing, { ...activePolicy, approvedAt: new Date().toISOString() }];
-        localStorage.setItem('approvedPolicies', JSON.stringify(updated));
-        
-        const newApprovedIds = [...approvedIds, activePolicy.id];
-        setApprovedIds(newApprovedIds);
-        
-        const remaining = policies.filter(p => !newApprovedIds.includes(p.id));
-        if (remaining.length > 0) {
-          setSelectedPolicyId(remaining[0].id);
-        } else {
-          setSelectedPolicyId('');
-        }
-      }
-      
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 340;
+    if (x >= 30 && x <= 330) {
+      setHoverX(x);
+    } else {
+      setHoverX(null);
     }
   };
 
+  const filteredPolicies = [...policies].sort((a, b) => {
+    if (filter === 'risk') return b.riskScore - a.riskScore;
+    if (filter === 'time') return a.timestamp - b.timestamp;
+    return 0;
+  });
+
   return (
     <div className={styles.container}>
-      {/* Header */}
+      {/* ... header and stats ... */}
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Human Review</h1>
@@ -217,7 +202,21 @@ const HumanReview = () => {
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderTitle}>
                 Review Queue
-                <span className={styles.badgePending}>{pendingPolicies.length} Pending</span>
+                <span className={styles.badgePending}>{policies.length} Pending</span>
+              </div>
+              <div className={styles.filterGroup}>
+                <button
+                  className={`${styles.filterBtn} ${filter === 'risk' ? styles.filterActive : ''}`}
+                  onClick={() => setFilter(filter === 'risk' ? 'all' : 'risk')}
+                >
+                  <TrendingUp size={14} /> Risk
+                </button>
+                <button
+                  className={`${styles.filterBtn} ${filter === 'time' ? styles.filterActive : ''}`}
+                  onClick={() => setFilter(filter === 'time' ? 'all' : 'time')}
+                >
+                  <Clock size={14} /> Time
+                </button>
               </div>
             </div>
             <div className={styles.tableWrapper}>
@@ -231,34 +230,26 @@ const HumanReview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingPolicies.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                        No pending policies to review.
+                  {filteredPolicies.map(policy => (
+                    <tr
+                      key={policy.id}
+                      className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
+                      onClick={() => setSelectedPolicyId(policy.id)}
+                    >
+                      <td className={styles.policyTitleCell}>{policy.title}</td>
+                      <td>
+                        <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
+                          {policy.decision}
+                        </span>
                       </td>
+                      <td>
+                        <span className={policy.riskScore >= 70 ? styles.scoreHigh : policy.riskScore >= 40 ? styles.scoreMed : styles.scoreLow}>
+                          {policy.riskScore}
+                        </span>
+                      </td>
+                      <td className={styles.timeText}>{policy.time}</td>
                     </tr>
-                  ) : (
-                    pendingPolicies.map(policy => (
-                      <tr 
-                        key={policy.id} 
-                        className={`${styles.tableRow} ${selectedPolicyId === policy.id ? styles.activeRow : ''}`}
-                        onClick={() => setSelectedPolicyId(policy.id)}
-                      >
-                        <td className={styles.policyTitleCell}>{policy.title}</td>
-                        <td>
-                          <span className={policy.decision === 'Flagged' ? styles.tagFlagged : styles.tagWatch}>
-                            {policy.decision}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={policy.riskScore >= 70 ? styles.scoreHigh : policy.riskScore >= 40 ? styles.scoreMed : styles.scoreLow}>
-                            {policy.riskScore}
-                          </span>
-                        </td>
-                        <td className={styles.timeText}>{policy.time}</td>
-                      </tr>
-                    ))
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -310,92 +301,126 @@ const HumanReview = () => {
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderTitle}>Business Impact Analysis</div>
+            </div>
+            <div className={styles.impactContent}>
+
+              <div className={styles.impactTitleBlock}>
+                <h3 className={styles.activePolicyTitle}>{activePolicy.title}</h3>
+                <p className={styles.impactSubtitle}>Projected impact across 30-day window</p>
+              </div>
+
+              <div className={styles.impactHighlights}>
+                <div className={styles.highlightBox}>
+                  <TrendingUp size={18} color="#22c55e" />
+                  <div className={styles.highlightText}>
+                    <span className={styles.highlightLabel}>Projected ROI</span>
+                    <span className={styles.highlightValueGreen}>{activePolicy.roi}</span>
+                  </div>
+                </div>
+                <div className={styles.highlightBox}>
+                  <TrendingDown size={18} color="#3b82f6" />
+                  <div className={styles.highlightText}>
+                    <span className={styles.highlightLabel}>Risk Decrease</span>
+                    <span className={styles.highlightValueBlue}>{activePolicy.riskDecrease}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.graphContainer}>
+                <div className={styles.graphHeader}>
+                  <span>Risk Exposure Curve</span>
+                  <div className={styles.graphLegend}>
+                    <span className={styles.legendIndicator}>
+                      <span className={styles.legendLineBefore}></span> Before
+                    </span>
+                    <span className={styles.legendIndicator}>
+                      <span className={styles.legendLineAfter}></span> After
+                    </span>
+                  </div>
+                </div>
+                <svg
+                  className={styles.fullGraph}
+                  viewBox="0 0 340 150"
+                  preserveAspectRatio="xMidYMid meet"
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={() => setHoverX(null)}
+                >
+                  <defs>
+                    <linearGradient id={`grad-after-${activePolicy.id}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#22c55e" stopOpacity="0.15" />
+                      <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id={`grad-before-${activePolicy.id}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ef4444" stopOpacity="0.08" />
+                      <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Axes */}
+                  <line x1="30" y1="10" x2="30" y2="120" className={styles.axisLine} /> {/* Y Axis */}
+                  <line x1="30" y1="120" x2="330" y2="120" className={styles.axisLine} /> {/* X Axis */}
+
+                  {/* Y Labels */}
+                  <text x="22" y="15" className={styles.axisLabel} textAnchor="end">High</text>
+                  <text x="22" y="120" className={styles.axisLabel} textAnchor="end">Low</text>
+                  <text x="10" y="70" className={styles.axisLabel} transform="rotate(-90, 10, 70)" textAnchor="middle">Risk</text>
+
+                  {/* X Labels */}
+                  <text x="30" y="135" className={styles.axisLabel} textAnchor="middle">Day 0</text>
+                  <text x="330" y="135" className={styles.axisLabel} textAnchor="middle">Day 30</text>
+
+                  {/* Graph Data - Transformed to fit axes (shifted x+30, scaled) */}
+                  <g transform="translate(30, 10) scale(1, 0.9)">
+                    {/* Before (baseline) - red area */}
+                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
+                    <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
+
+                    {/* After (improved) - green area */}
+                    <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
+                    <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
+                  </g>
+
+                  {/* Hover Tooltip */}
+                  {hoverX !== null && (
+                    <>
+                      <line x1={hoverX} y1="10" x2={hoverX} y2="120" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
+                      <rect x={hoverX + 5 > 240 ? hoverX - 105 : hoverX + 5} y="20" width="100" height="45" rx="4" fill="white" stroke="#e2e8f0" strokeWidth="1" />
+                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="38" fontSize="10" fontWeight="600" fill="#64748b">Before: <tspan fill="#ef4444">48.2</tspan></text>
+                      <text x={hoverX + 10 > 240 ? hoverX - 100 : hoverX + 10} y="54" fontSize="10" fontWeight="600" fill="#64748b">After: <tspan fill="#22c55e">12.5</tspan></text>
+                    </>
+                  )}
+                </svg>
+              </div>
+
+              <div className={styles.comparisonGrid}>
+                <div className={styles.compRowHeader}>
+                  <span>Metric</span>
+                  <span>Before</span>
+                  <span>After</span>
+                </div>
+                <div className={styles.compRow}>
+                  <span className={styles.compLabel}>False Positive Rate</span>
+                  <span className={styles.compBefore}>{activePolicy.before.fpr}</span>
+                  <span className={styles.compAfter}>{activePolicy.after.fpr}</span>
+                </div>
+                <div className={styles.compRow}>
+                  <span className={styles.compLabel}>Operational Cost</span>
+                  <span className={styles.compBefore}>{activePolicy.before.cost}</span>
+                  <span className={styles.compAfter}>{activePolicy.after.cost}</span>
+                </div>
+                <div className={styles.compRow}>
+                  <span className={styles.compLabel}>Detection Rate</span>
+                  <span className={styles.compBefore}>{activePolicy.before.det}</span>
+                  <span className={styles.compAfter}>{activePolicy.after.det}</span>
+                </div>
+              </div>
+
+              <div className={styles.approvalAction}>
+                <button className={styles.approveBtn} onClick={handleApprove}>Approve Policy Change</button>
+              </div>
+
+            </div>
           </div>
-          <div className={styles.impactContent}>
-            
-            <div className={styles.impactTitleBlock}>
-              <h3 className={styles.activePolicyTitle}>{activePolicy.title}</h3>
-              <p className={styles.impactSubtitle}>Projected impact across 30-day window</p>
-            </div>
-
-            <div className={styles.impactHighlights}>
-              <div className={styles.highlightBox}>
-                <TrendingUp size={18} color="#22c55e" />
-                <div className={styles.highlightText}>
-                  <span className={styles.highlightLabel}>Projected ROI</span>
-                  <span className={styles.highlightValueGreen}>{activePolicy.roi}</span>
-                </div>
-              </div>
-              <div className={styles.highlightBox}>
-                <TrendingDown size={18} color="#3b82f6" />
-                <div className={styles.highlightText}>
-                  <span className={styles.highlightLabel}>Risk Decrease</span>
-                  <span className={styles.highlightValueBlue}>{activePolicy.riskDecrease}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.graphContainer}>
-              <div className={styles.graphHeader}>
-                <span>Risk Exposure Curve</span>
-                <div className={styles.graphLegend}>
-                  <span className={styles.legendIndicator}>
-                    <span className={styles.legendLineBefore}></span> Before
-                  </span>
-                  <span className={styles.legendIndicator}>
-                    <span className={styles.legendLineAfter}></span> After
-                  </span>
-                </div>
-              </div>
-              <svg className={styles.fullGraph} viewBox="0 0 300 120" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id={`grad-after-${activePolicy.id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22c55e" stopOpacity="0.15"/>
-                    <stop offset="100%" stopColor="#22c55e" stopOpacity="0"/>
-                  </linearGradient>
-                  <linearGradient id={`grad-before-${activePolicy.id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ef4444" stopOpacity="0.08"/>
-                    <stop offset="100%" stopColor="#ef4444" stopOpacity="0"/>
-                  </linearGradient>
-                </defs>
-                {/* Before (baseline) - red area */}
-                <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42 L300,120 L0,120 Z" fill={`url(#grad-before-${activePolicy.id})`} />
-                <path d="M0,40 Q30,45 50,50 T100,45 T150,55 T200,50 T250,45 T300,42" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="6 4" />
-                {/* After (improved) - green area */}
-                <path d={`${activePolicy.graphData} L300,120 L0,120 Z`} fill={`url(#grad-after-${activePolicy.id})`} />
-                <path d={activePolicy.graphData} fill="none" stroke="#22c55e" strokeWidth="2.5" />
-              </svg>
-            </div>
-
-            <div className={styles.comparisonGrid}>
-              <div className={styles.compRowHeader}>
-                <span>Metric</span>
-                <span>Before</span>
-                <span>After</span>
-              </div>
-              <div className={styles.compRow}>
-                <span className={styles.compLabel}>False Positive Rate</span>
-                <span className={styles.compBefore}>{activePolicy.before.fpr}</span>
-                <span className={styles.compAfter}>{activePolicy.after.fpr}</span>
-              </div>
-              <div className={styles.compRow}>
-                <span className={styles.compLabel}>Operational Cost</span>
-                <span className={styles.compBefore}>{activePolicy.before.cost}</span>
-                <span className={styles.compAfter}>{activePolicy.after.cost}</span>
-              </div>
-              <div className={styles.compRow}>
-                <span className={styles.compLabel}>Detection Rate</span>
-                <span className={styles.compBefore}>{activePolicy.before.det}</span>
-                <span className={styles.compAfter}>{activePolicy.after.det}</span>
-              </div>
-            </div>
-
-            <div className={styles.approvalAction}>
-              <button className={styles.approveBtn} onClick={handleApprove}>Approve Policy Change</button>
-            </div>
-
-          </div>
-        </div>
         )}
       </div>
 

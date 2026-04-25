@@ -74,10 +74,25 @@
   flex-shrink: 0;
 }
 
-.iconBlue { background: #eff6ff; color: #3b82f6; }
-.iconGreen { background: #f0fdf4; color: #22c55e; }
-.iconPurple { background: #faf5ff; color: #a855f7; }
-.iconOrange { background: #fff7ed; color: #f97316; }
+.iconBlue {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.iconGreen {
+  background: #f0fdf4;
+  color: #22c55e;
+}
+
+.iconPurple {
+  background: #faf5ff;
+  color: #a855f7;
+}
+
+.iconOrange {
+  background: #fff7ed;
+  color: #f97316;
+}
 
 .statInfo {
   flex: 1;
@@ -124,6 +139,13 @@
   display: grid;
   grid-template-columns: 1.6fr 1fr;
   gap: 24px;
+  align-items: start;
+}
+
+.leftColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .card {
@@ -139,7 +161,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid transparent; /* default no line */
+  border-bottom: 1px solid transparent;
+  /* default no line */
 }
 
 .cardHeaderTitle {
@@ -160,6 +183,37 @@
   font-weight: 600;
 }
 
+.filterGroup {
+  display: flex;
+  gap: 8px;
+}
+
+.filterBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.filterBtn:hover {
+  background: #f1f5f9;
+  color: var(--text-main);
+}
+
+.filterActive {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #3b82f6;
+}
+
 .linkBlue {
   color: #3b82f6;
   font-size: 14px;
@@ -170,8 +224,7 @@
 
 /* Table */
 .tableWrapper {
-  padding: 0 24px;
-  flex: 1;
+  padding: 0 24px 24px;
 }
 
 .table {
@@ -217,21 +270,46 @@
   font-weight: 600;
 }
 
-.scoreHigh { color: #ef4444; font-weight: 600; }
-.scoreMed { color: #f97316; font-weight: 600; }
-.scoreLow { color: #22c55e; font-weight: 600; }
+.scoreHigh {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.scoreMed {
+  color: #f97316;
+  font-weight: 600;
+}
+
+.scoreLow {
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.timeText {
+  color: var(--text-muted);
+  font-size: 13px;
+}
 
 .tableRow {
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.15s ease;
+  border-left: 3px solid transparent;
 }
 
 .tableRow:hover td {
   background-color: #f8fafc;
 }
 
+.activeRow {
+  border-left: 3px solid var(--primary-blue);
+}
+
 .activeRow td {
-  background-color: #eff6ff !important;
+  background-color: #fafbff;
+}
+
+.activeRow .policyTitleCell {
+  color: var(--primary-blue);
 }
 
 .policyTitleCell {
@@ -241,6 +319,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-left: 16px !important;
 }
 
 /* Detailed Impact Analysis */
@@ -324,14 +403,50 @@
   margin-bottom: 16px;
 }
 
-.graphLabel {
+.graphLegend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.legendIndicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
   color: var(--text-muted);
   font-weight: 400;
 }
 
+.legendLineBefore {
+  display: inline-block;
+  width: 20px;
+  height: 0;
+  border-top: 2.5px dashed #ef4444;
+}
+
+.legendLineAfter {
+  display: inline-block;
+  width: 20px;
+  height: 2.5px;
+  background: #22c55e;
+  border-radius: 2px;
+}
+
 .fullGraph {
   width: 100%;
-  height: 120px;
+  height: 140px;
+  overflow: visible;
+}
+
+.axisLine {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+
+.axisLabel {
+  font-size: 10px;
+  fill: var(--text-muted);
 }
 
 .comparisonGrid {
@@ -375,7 +490,7 @@
 
 .compAfter {
   font-weight: 600;
-  color: var(--text-main);
+  color: #16a34a;
 }
 
 .approvalAction {
@@ -385,7 +500,7 @@
 }
 
 .approveBtn {
-  background: var(--primary-blue);
+  background: #22c55e;
   color: white;
   border: none;
   padding: 12px 24px;
@@ -393,11 +508,15 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .approveBtn:hover {
-  background: #1d4ed8;
+  background-color: #16a34a;
+  box-shadow: 0 4px 12px rgba(16, 163, 74, 0.3);
 }
 
 /* Agreement Bottom Card */
@@ -433,7 +552,10 @@
 
 .donutCenter {
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -489,40 +611,6 @@
   text-align: right;
 }
 
-.insightBox {
-  flex: 1;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius-md);
-  padding: 20px;
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.insightIcon {
-  color: #3b82f6;
-  margin-top: 2px;
-}
-
-.insightText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.insightTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.insightDesc {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
 .toast {
   position: fixed;
   bottom: 24px;
@@ -534,12 +622,19 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   animation: slideIn 0.3s forwards;
   z-index: 100;
 }
 
 @keyframes slideIn {
-  from { transform: translateX(100%); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }

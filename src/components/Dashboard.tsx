@@ -113,7 +113,7 @@ const Dashboard = () => {
         <div className={styles.defenderCard}>
           <div className={styles.panelHeader}>
             <div className={styles.defenderIcon}>
-              <ShieldCheck size={20} color="#2563eb" />
+              <ShieldCheck size={20} color="#22c55e" />
             </div>
             <span className={styles.panelTitle}>DEFENDER AI</span>
           </div>
@@ -163,8 +163,8 @@ const Dashboard = () => {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><div className={styles.timeCol}><Clock size={14} /> 10:24:15 AM</div></td>
+              <tr data-system="Defender">
+                <td><div className={styles.timeCol}><Clock size={14} color="#3b82f6" /> 10:24:15 AM</div></td>
                 <td>
                   <div className={styles.eventCell}>
                     <span className={`${styles.statusDot} ${styles.dotBlue}`}></span>
@@ -173,8 +173,8 @@ const Dashboard = () => {
                 </td>
                 <td><span className={styles.tagBlue}>Defender</span></td>
               </tr>
-              <tr>
-                <td><div className={styles.timeCol}><Clock size={14} /> 10:21:42 AM</div></td>
+              <tr data-system="Defender">
+                <td><div className={styles.timeCol}><Clock size={14} color="#3b82f6" /> 10:21:42 AM</div></td>
                 <td>
                   <div className={styles.eventCell}>
                     <span className={`${styles.statusDot} ${styles.dotBlue}`}></span>
@@ -183,8 +183,8 @@ const Dashboard = () => {
                 </td>
                 <td><span className={styles.tagBlue}>Defender</span></td>
               </tr>
-              <tr>
-                <td><div className={styles.timeCol}><Clock size={14} /> 10:18:03 AM</div></td>
+              <tr data-system="Core">
+                <td><div className={styles.timeCol}><Clock size={14} color="#94a3b8" /> 10:18:03 AM</div></td>
                 <td>
                   <div className={styles.eventCell}>
                     <span className={`${styles.statusDot} ${styles.dotGray}`}></span>
@@ -193,8 +193,8 @@ const Dashboard = () => {
                 </td>
                 <td><span className={styles.tagGray}>Core</span></td>
               </tr>
-              <tr>
-                <td><div className={styles.timeCol}><Clock size={14} /> 10:15:50 AM</div></td>
+              <tr data-system="Core">
+                <td><div className={styles.timeCol}><Clock size={14} color="#94a3b8" /> 10:15:50 AM</div></td>
                 <td>
                   <div className={styles.eventCell}>
                     <span className={`${styles.statusDot} ${styles.dotGray}`}></span>
@@ -203,8 +203,8 @@ const Dashboard = () => {
                 </td>
                 <td><span className={styles.tagGray}>Core</span></td>
               </tr>
-              <tr>
-                <td><div className={styles.timeCol}><Clock size={14} /> 10:12:11 AM</div></td>
+              <tr data-system="Core">
+                <td><div className={styles.timeCol}><Clock size={14} color="#94a3b8" /> 10:12:11 AM</div></td>
                 <td>
                   <div className={styles.eventCell}>
                     <span className={`${styles.statusDot} ${styles.dotGray}`}></span>

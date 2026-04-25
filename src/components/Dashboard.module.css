@@ -150,7 +150,7 @@
 
 .circleFill {
   fill: none;
-  stroke: var(--primary-blue);
+  stroke: #f97316;
   stroke-width: 8;
   stroke-linecap: round;
   transform: rotate(-90deg);
@@ -244,9 +244,9 @@
   overflow: hidden;
 }
 
-.progressFill { height: 100%; background-color: var(--primary-blue); }
+.progressFill { height: 100%; background-color: #22c55e; }
 .progressFillRed { height: 100%; background-color: var(--accent-red); }
-.progressFillBlue { height: 100%; background-color: var(--primary-blue); }
+.progressFillBlue { height: 100%; background-color: #22c55e; }
 
 .actionBtn {
   width: 100%;
@@ -307,7 +307,7 @@
 }
 
 .defStatBoxRed { background-color: #fff1f2; }
-.defStatBoxBlue { background-color: #eff6ff; }
+.defStatBoxBlue { background-color: #f0fdf4; }
 
 .defStatBoxRed p, .defStatBoxBlue p {
   font-size: 11px;
@@ -316,7 +316,7 @@
 }
 
 .defStatBoxRed p { color: #be123c; }
-.defStatBoxBlue p { color: #1d4ed8; }
+.defStatBoxBlue p { color: #15803d; }
 
 .defStatBoxRed h3, .defStatBoxBlue h3 {
   font-size: 24px;
@@ -333,7 +333,7 @@
   margin-bottom: 12px;
 }
 
-.confidenceVal { color: var(--primary-blue); }
+.confidenceVal { color: #22c55e; }
 
 .modelInfo {
   display: flex;
@@ -428,23 +428,43 @@
 }
 
 .statusDot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.dotBlue { background-color: var(--primary-blue); box-shadow: 0 0 6px rgba(37, 99, 235, 0.4); }
-.dotGray { background-color: #94a3b8; }
-
-.tagBlue, .tagGray {
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
+.dotBlue { 
+  background-color: #2563eb; 
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.6); 
 }
 
-.tagBlue { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
-.tagGray { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.dotGray { 
+  background-color: #64748b; 
+}
+
+.tagBlue, .tagGray {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tagBlue { 
+  background-color: #eff6ff; 
+  color: #1d4ed8; 
+  border: 1px solid #dbeafe;
+}
+
+.tagGray { 
+  background-color: #f1f5f9; 
+  color: #475569; 
+  border: 1px solid #e2e8f0; 
+}
+
+/* Removed row tints per request */
+
